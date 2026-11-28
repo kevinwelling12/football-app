@@ -360,3 +360,7 @@ td.d30 .move { display: inline-block; min-width: 28px; text-align: right; margin
   .live-dot, .ptr.spin svg { animation: none; }
   .ptr { transition: none; }
 }
+/* sideways-scrolling rows: a 32px fade on each edge that has more past it (app.js rowEdges) */
+.scrolls { --fl: 0px; --fr: 0px; -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); }
+.scrolls.fl { --fl: 32px; } .scrolls.fr { --fr: 32px; }

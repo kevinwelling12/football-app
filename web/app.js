@@ -1445,15 +1445,14 @@ function chrome() {
     const on = chips.querySelector('.chip.on');
     if (on && chips.dataset.lg !== route.lg) {
       chips.dataset.lg = route.lg;
-      const a = on.getBoundingClientRect(), c = chips.getBoundingClientRect();
-      if (a.left < c.left || a.right > c.right) chips.scrollLeft += a.left - c.left - 16;
+      reveal(chips, on);
     }
     const hasBracket = !!BRACKET[LEAGUES[route.lg]?.playoffs?.type];
     if (route.sub === 'bracket' && !hasBracket) route.sub = 'table';
     morph(seg, [['matches', 'Matches'], ['table', 'Table'], ...(hasBracket ? [['bracket', 'Bracket']] : []), ['odds', 'Race'], ['scenarios', 'Scenarios'], ['elo', 'Elo'], ['affinity', 'Affinity']].map(([s, n]) => `<a href="#/league/${route.lg}/${s}" class="${route.sub === s ? 'on' : ''}">${n}</a>`).join(''));
     // keep the selected tab in view (the row scrolls sideways on a phone)
     const so = seg.querySelector('a.on');
-    if (so) { const a = so.getBoundingClientRect(), c = seg.getBoundingClientRect(); if (a.right > c.right || a.left < c.left) seg.scrollLeft += a.left - c.left - 16; }
+    if (so && seg.dataset.at !== route.lg + route.sub) { seg.dataset.at = route.lg + route.sub; reveal(seg, so); }
   }
   const st = store.status(); $('#sync-dot').className = 'sync-dot' + (st === 'synced' ? ' on' : st === 'error' ? ' err' : '');
 }
@@ -1563,9 +1562,32 @@ document.addEventListener('keydown', e => {
   // table rows and bracket boxes act as buttons
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('tr.click, .bx.click')) { e.preventDefault(); e.target.click(); }
 });
+// Scroll a sideways row as far left as it can go while showing the selected item clear of the 32px edge fades, so the
+// row starts at its first item whenever that fits
+function reveal(row, item) {
+  const a = item.getBoundingClientRect(), c = row.getBoundingClientRect(), pad = 44;
+  const L = a.left - c.left + row.scrollLeft, R = L + a.width;
+  let x = Math.max(0, R - row.clientWidth + pad);
+  if (L - x < pad) x = Math.max(0, L - pad);
+  row.scrollLeft = x;
+}
+// Sideways-scrolling rows (league chips, sub-tabs, club chips): fade an edge only while more sits past it, so a cut-off
+// tab reads as "scroll for more" (styles.css .scrolls)
+const SCROLL_ROWS = '#chips, #seg, nav.chips, .club-chips, .qlg', edgeRows = new WeakSet();
+function rowEdges(el) {
+  if (!edgeRows.has(el)) { edgeRows.add(el); el.addEventListener('scroll', () => rowEdges(el), { passive: true }); }
+  if (!el.classList.contains('scrolls')) el.classList.add('scrolls'); // a redraw can strip it
+  // the row's own side padding hides nothing, so only fade once the scroll cuts into an item
+  const cs = getComputedStyle(el), pl = Math.max(2, parseFloat(cs.paddingLeft) - 4), pr = Math.max(2, parseFloat(cs.paddingRight) - 4);
+  const l = el.scrollLeft > pl, r = el.scrollLeft + el.clientWidth < el.scrollWidth - pr;
+  if (el.classList.contains('fl') !== l) el.classList.toggle('fl', l);
+  if (el.classList.contains('fr') !== r) el.classList.toggle('fr', r);
+}
+addEventListener('resize', () => document.querySelectorAll(SCROLL_ROWS).forEach(rowEdges));
 // Accessibility attributes the templates leave out, kept up after every redraw: rows and bracket boxes that open
 // something take keyboard focus, and the selected tab, chip or segment says so to VoiceOver.
 function a11y() {
+  for (const el of document.querySelectorAll(SCROLL_ROWS)) rowEdges(el);
   for (const el of document.querySelectorAll('tr.click, .bx.click')) {
     if (el.getAttribute('tabindex') !== '0') el.setAttribute('tabindex', '0');
     if (el.getAttribute('role') !== 'button') el.setAttribute('role', 'button');
