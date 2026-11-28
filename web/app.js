@@ -1082,9 +1082,20 @@ const fmtSigned = x => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2);
 function openSheet(html, { keep = false } = {}) {
   const open = !$('#sheet').hidden;
   if (open && keep) { morph($('#sheet-body'), html); return; }
+  if (!open) sheetReturn = document.activeElement;
   $('#sheet-body').innerHTML = html; $('#sheet').hidden = false; $('#scrim').hidden = false; $('#sheet').scrollTop = 0; document.body.style.overflow = 'hidden';
+  $('#sheet').focus({ preventScroll: true }); // keyboard and VoiceOver users start inside the sheet
 }
-function closeSheet() { $('#sheet').classList.remove('qopen'); $('#sheet').hidden = true; $('#scrim').hidden = true; document.body.style.overflow = ''; sheetCtx = null; }
+function closeSheet() {
+  const was = !$('#sheet').hidden;
+  $('#sheet').classList.remove('qopen'); $('#sheet').hidden = true; $('#scrim').hidden = true; document.body.style.overflow = ''; sheetCtx = null;
+  // back to what opened it (the same row, or the row in its place after a redraw)
+  if (was && sheetReturn) { const r = sheetReturn, key = ['match', 'club', 'player'].find(x => r.dataset?.[x]);
+    const back = r.isConnected ? r : key && document.querySelector(`[data-${key}="${CSS.escape(r.dataset[key])}"]`);
+    back?.focus?.({ preventScroll: true }); }
+  sheetReturn = null;
+}
+let sheetReturn = null;
 let sheetCtx = null;
 
 function matchSheet(k, id) {
@@ -1537,7 +1548,41 @@ document.addEventListener('click', e => {
 });
 $('#scrim').addEventListener('click', closeSheet);
 $('#settings-btn').addEventListener('click', () => settingsSheet());
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeSheet(); return; }
+  const sheet = $('#sheet');
+  // Tab stays inside an open sheet
+  if (e.key === 'Tab' && !sheet.hidden) {
+    const f = [...sheet.querySelectorAll('a[href],button:not([disabled]),input,select,textarea,summary,[tabindex="0"]')].filter(x => x.offsetParent);
+    if (!f.length) { e.preventDefault(); return; }
+    const first = f[0], last = f[f.length - 1], at = document.activeElement;
+    if (e.shiftKey && (at === first || at === sheet)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (at === last || !sheet.contains(at))) { e.preventDefault(); first.focus(); }
+    return;
+  }
+  // table rows and bracket boxes act as buttons
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('tr.click, .bx.click')) { e.preventDefault(); e.target.click(); }
+});
+// Accessibility attributes the templates leave out, kept up after every redraw: rows and bracket boxes that open
+// something take keyboard focus, and the selected tab, chip or segment says so to VoiceOver.
+function a11y() {
+  for (const el of document.querySelectorAll('tr.click, .bx.click')) {
+    if (el.getAttribute('tabindex') !== '0') el.setAttribute('tabindex', '0');
+    if (el.getAttribute('role') !== 'button') el.setAttribute('role', 'button');
+  }
+  for (const el of document.querySelectorAll('#tabbar a, #seg a, .chips a.chip, .club-chips a.cchip')) {
+    const on = el.classList.contains('on');
+    if (on && el.getAttribute('aria-current') !== 'page') el.setAttribute('aria-current', 'page');
+    else if (!on && el.hasAttribute('aria-current')) el.removeAttribute('aria-current');
+  }
+  for (const el of document.querySelectorAll('.chips button.chip, .qlg button.chip, .csub button, .toggle button:not([data-week]), [data-tday]')) {
+    const v = String(el.classList.contains('on'));
+    if (el.getAttribute('aria-pressed') !== v) el.setAttribute('aria-pressed', v);
+  }
+}
+let a11yQueued = false;
+new MutationObserver(() => { if (!a11yQueued) { a11yQueued = true; queueMicrotask(() => { a11yQueued = false; a11y(); }); } })
+  .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
 window.addEventListener('hashchange', () => { parseHash(); closeSheet(); window.scrollTo(0, 0); render(); });
 store.on(() => { for (const k of ORDER) if (D[k] && SIM[k]) runSim(k); render(); });
 
