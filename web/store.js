@@ -95,6 +95,22 @@ function merge(local, remote) {
 }
 
 const hasFirebase = () => typeof firebase !== 'undefined' && window.FIREBASE_CONFIG;
+// The Firebase SDK (~150 KB compressed) is fetched here, after the first render, instead of as page scripts: deferred
+// scripts run before app.js, so the app used to wait for it on every open. Devices that never signed in skip it.
+const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+const SIGNED = 'football-app-signed-in';
+const addScript = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('Could not load ' + src)); document.head.appendChild(s); });
+let sdk = null;
+const loadFirebase = () => sdk ||= addScript(SDK + 'app-compat.js').then(() => Promise.all([addScript(SDK + 'auth-compat.js'), addScript(SDK + 'firestore-compat.js')]));
+const markSigned = on => { try { on ? localStorage.setItem(SIGNED, '1') : localStorage.removeItem(SIGNED); } catch { /* private mode */ } };
+// signed in here before? The flag, or (devices signed in before the flag existed) Firebase's own saved sign-in
+async function wasSignedIn() {
+  try { if (localStorage.getItem(SIGNED)) return true; } catch { /* private mode */ }
+  if (!indexedDB?.databases) return true; // can't tell: load it, as before
+  try { return (await indexedDB.databases()).some(d => d.name === 'firebaseLocalStorageDb' || d.name?.startsWith('firestore/')); }
+  catch { return true; }
+}
+let started = null;
 let unsub = null, ref = null, resent = 0;
 const fail = e => { status = 'error'; diag.error = `${e.code || ''} ${e.message || e}`.trim(); console.warn(e); emit(); };
 
@@ -113,8 +129,15 @@ async function syncNow() {
   } catch (e) { fail(e); }
 }
 
-export async function initSync() {
-  if (!hasFirebase()) return;
+export function initSync({ force = false } = {}) {
+  if (!window.FIREBASE_CONFIG) return Promise.resolve();
+  return started ||= (async () => {
+    if (!force && !(await wasSignedIn())) { started = null; return; }
+    await loadFirebase();
+    await startSync();
+  })().catch(e => { started = null; sdk = null; throw e; });
+}
+async function startSync() {
   if (!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG);
   const auth = firebase.auth(), db = firebase.firestore();
   try { await db.enablePersistence({ synchronizeTabs: true }); } catch { /* another tab or unsupported */ }
@@ -122,7 +145,7 @@ export async function initSync() {
   auth.onAuthStateChanged(async u => {
     if (unsub) { unsub(); unsub = null; }
     cloud = null; ref = null;
-    user = u; if (!u) { cloud = null; status = 'local'; emit(); return; }
+    user = u; markSigned(!!u); if (!u) { cloud = null; status = 'local'; emit(); return; }
     ref = db.collection('users').doc(u.uid).collection('app').doc('state');
     await syncNow();
     if (!cloud) return; // the error is in diag for Settings
@@ -147,9 +170,11 @@ export async function initSync() {
 }
 
 export async function signIn() {
-  if (!hasFirebase()) return alert('Cloud sync is not configured.');
+  if (!window.FIREBASE_CONFIG) return alert('Cloud sync is not configured.');
+  try { await initSync({ force: true }); } catch (e) { return alert('Sign-in failed: ' + (e.message || e)); }
+  markSigned(true); // a redirect sign-in comes back to a fresh page, which must load the SDK to finish it
   const auth = firebase.auth(), p = new firebase.auth.GoogleAuthProvider();
   try { await auth.signInWithPopup(p); }
   catch (e) { if (/popup|operation-not-supported/.test(e.code || '')) return auth.signInWithRedirect(p); alert('Sign-in failed: ' + (e.message || e)); }
 }
-export async function signOut() { try { await firebase.auth().signOut(); } catch { /* ignore */ } }
+export async function signOut() { markSigned(false); try { if (hasFirebase()) await firebase.auth().signOut(); } catch { /* ignore */ } }
