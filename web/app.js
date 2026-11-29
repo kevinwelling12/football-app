@@ -96,7 +96,18 @@ function natFavIds() {
 }
 
 const entriesFor = k => store.get().entries[k] || {};
-const matchesOf = k => prepare(D[k], entriesFor(k), LIVE[k] || {});
+const matchesOf = k => dropDecided(prepare(D[k], entriesFor(k), LIVE[k] || {}));
+// A best-of-three already won 2–0 leaves ESPN's "if necessary" game 3 on the schedule: it isn't played, so it goes
+// (from Today, club cards, schedules and the simulation's fixtures alike)
+function dropDecided(ms) {
+  const wins = new Map(), key = m => [m.h, m.a].sort().join('-');
+  for (const m of ms) if (m.series && isPlayed(m)) {
+    const w = m.so ? (m.so[0] > m.so[1] ? m.h : m.a) : m.hs > m.as ? m.h : m.hs < m.as ? m.a : null; if (w == null) continue;
+    const c = wins.get(key(m)) || {}; c[w] = (c[w] || 0) + 1; wins.set(key(m), c);
+  }
+  if (!wins.size) return ms;
+  return ms.filter(m => !(m.series && !isPlayed(m) && m.st !== 'live' && Object.values(wins.get(key(m)) || {}).some(n => n >= 2)));
+}
 
 async function loadData() {
   fetch('data/traits.json', { cache: 'no-cache' }).then(r => r.json()).then(t => { TRAITS = t; render(); }).catch(() => {});
@@ -476,7 +487,7 @@ function clubCard(k, i) {
   }
   const lm = lastMatch(t.id);
   let lx = '';
-  if (lm) { const { home, opp, gf, ga } = side(lm), r = gf > ga ? 'W' : gf < ga ? 'L' : 'D'; lx = `<span class="res ${r}">${r}</span> ${gf}–${ga} ${home ? 'vs' : 'at'} ${esc(opp.s)}${tagOf(lm)}`; }
+  if (lm) { const { home, opp, gf, ga } = side(lm), so = lm.m.so, sw = so ? (home ? so[0] > so[1] : so[1] > so[0]) : null, r = so ? (sw ? 'W' : 'L') : gf > ga ? 'W' : gf < ga ? 'L' : 'D'; lx = `<span class="res ${r}">${r}</span> ${gf}–${ga}${so ? ` (${home ? so[0] : so[1]}–${home ? so[1] : so[0]} pens)` : ''} ${home ? 'vs' : 'at'} ${esc(opp.s)}${tagOf(lm)}`; }
   return `<a class="club-card" href="#/clubs/${slugOf(t)}">${crest(t, 'lg')}<div><div class="cc-top"><b>${esc(t.nat ? clubLabel(t, []) : t.s || t.n)}</b> ${rules.intl ? '' : `<span class="faint small">${LEAGUES[k].tag}</span> `}<span class="meta">${where}</span></div><div class="meta">${nx}</div>${lx ? `<div class="meta faint">${lx}</div>` : ''}</div>
     ${champion(k) === i ? `<div><div class="big-num tick">✓</div><div class="tiny muted" style="text-align:right">Champions</div></div>` : hl ? `<div><div class="big-num">${pctTxt(hl.p)}</div><div class="tiny muted" style="text-align:right">${esc(hl.label)}</div></div>` : '<div></div>'}</a>`;
 }
