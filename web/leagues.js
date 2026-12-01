@@ -2,7 +2,7 @@
 // pos ranges are 1-based and inclusive; scope 'group' = within a conference, 'all' = the single table.
 export const LEAGUES = {
   epl: {
-    name: 'Premier League', short: 'Premier League', tag: 'EPL', region: 'Europe', season: '2026–27', color: '#9B5DE5',
+    name: 'Premier League', short: 'Premier League', tag: 'EPL', region: 'Europe', color: '#9B5DE5',
     tiebreak: ['pts', 'gd', 'gf'],
     zones: [
       { key: 'title', label: 'Champions', short: 'Title', from: 1, to: 1, tone: 'gold' },
@@ -14,7 +14,7 @@ export const LEAGUES = {
     note: 'A fifth Champions League place goes to England if its clubs finish top of UEFA\'s season ranking.',
   },
   bl: {
-    name: 'Bundesliga', short: 'Bundesliga', tag: 'BL', region: 'Europe', season: '2026–27', color: '#E63946',
+    name: 'Bundesliga', short: 'Bundesliga', tag: 'BL', region: 'Europe', color: '#E63946',
     tiebreak: ['pts', 'gd', 'gf'],
     zones: [
       { key: 'title', label: 'Champions', short: 'Title', from: 1, to: 1, tone: 'gold' },
@@ -27,7 +27,7 @@ export const LEAGUES = {
   },
   ucl: {
     // cup: clubs from many leagues; each club belongs to its domestic league where the app shows it (app.js HOME_ORDER)
-    name: 'Champions League', short: 'Champions League', tag: 'UCL', region: 'Europe', season: '2026–27', color: '#3A86FF', cup: true,
+    name: 'Champions League', short: 'Champions League', tag: 'UCL', region: 'Europe', color: '#3A86FF', cup: true,
     // league phase ranking (Art. 18): points, goal difference, goals, away goals, wins (then away wins, opponents'
     // points, goal difference and goals, discipline, coefficient: not modelled)
     tiebreak: ['pts', 'gd', 'gf', 'awayGf', 'w'],
@@ -39,7 +39,7 @@ export const LEAGUES = {
     columns: ['r16', 'ko', 'champ'],
   },
   mls: {
-    name: 'MLS', short: 'MLS', tag: 'MLS', region: 'USA', season: '2026', color: '#2EC4B6',
+    name: 'MLS', short: 'MLS', tag: 'MLS', region: 'USA', color: '#2EC4B6',
     tiebreak: ['pts', 'w', 'gd', 'gf'], groups: true,
     zones: [
       { key: 'shield', label: "Supporters' Shield", short: 'Shield', from: 1, to: 1, scope: 'all', tone: 'gold' },
@@ -50,7 +50,7 @@ export const LEAGUES = {
     columns: ['po', 'bye', 'shield', 'champ'],
   },
   nwsl: {
-    name: 'NWSL', short: 'NWSL', tag: 'NWSL', region: 'USA', season: '2026', color: '#F15BB5',
+    name: 'NWSL', short: 'NWSL', tag: 'NWSL', region: 'USA', color: '#F15BB5',
     tiebreak: ['pts', 'gd', 'gf', 'w'],
     zones: [
       { key: 'shield', label: 'NWSL Shield', short: 'Shield', from: 1, to: 1, tone: 'gold' },
@@ -61,7 +61,7 @@ export const LEAGUES = {
     columns: ['po', 'home', 'shield', 'champ'],
   },
   usl: {
-    name: 'USL Championship', short: 'USL', tag: 'USL', region: 'USA', season: '2026', color: '#FB8500',
+    name: 'USL Championship', short: 'USL', tag: 'USL', region: 'USA', color: '#FB8500',
     // official order: head-to-head points and goal difference, in-conference points per game, wins, goal difference, goals
     tiebreak: ['pts', 'h2h', 'cppg', 'w', 'gd', 'gf'], groups: true,
     zones: [
@@ -73,7 +73,7 @@ export const LEAGUES = {
     columns: ['po', 'home', 'shield', 'champ'],
   },
   esp: {
-    name: 'La Liga', short: 'La Liga', tag: 'LL', region: 'Europe', season: '2026–27', color: '#E9C46A',
+    name: 'La Liga', short: 'La Liga', tag: 'LL', region: 'Europe', color: '#E9C46A',
     // official order: points, head-to-head points, head-to-head goal difference (once the clubs have played each other
     // twice), goal difference, goals scored
     tiebreak: ['pts', 'h2h', 'gd', 'gf'], h2hComplete: true,
@@ -87,7 +87,7 @@ export const LEAGUES = {
     note: 'Level on points: head-to-head record first (once both matches are played), then goal difference. A fifth Champions League place goes to Spain if its clubs top UEFA\'s season ranking.',
   },
   ita: {
-    name: 'Serie A', short: 'Serie A', tag: 'SA', region: 'Europe', season: '2026–27', color: '#7FB069',
+    name: 'Serie A', short: 'Serie A', tag: 'SA', region: 'Europe', color: '#7FB069',
     // official order: points, head-to-head points, head-to-head goal difference, goal difference, goals scored
     // (a one-off play-off decides a tie for first place or for the last relegation place; not simulated)
     tiebreak: ['pts', 'h2h', 'gd', 'gf'], h2hComplete: true,
@@ -101,7 +101,7 @@ export const LEAGUES = {
     note: 'Level on points: head-to-head record first, then goal difference. A tie for first place or for 17th is settled by a one-off play-off, which the simulations don\'t model.',
   },
   fra: {
-    name: 'Ligue 1', short: 'Ligue 1', tag: 'L1', region: 'Europe', season: '2026–27', color: '#94A3B8',
+    name: 'Ligue 1', short: 'Ligue 1', tag: 'L1', region: 'Europe', color: '#94A3B8',
     // official order: points, goal difference, head-to-head points and goal difference, goals scored
     tiebreak: ['pts', 'gd', 'h2h', 'gf'], h2hComplete: true,
     zones: [
@@ -116,7 +116,7 @@ export const LEAGUES = {
     note: '4th goes into Champions League qualifying (third round). 16th plays the Ligue 2 play-off winner over two legs.',
   },
   eng2: {
-    name: 'Championship', short: 'Championship', tag: 'EFL', region: 'Europe', season: '2026–27', color: '#A47148',
+    name: 'Championship', short: 'Championship', tag: 'EFL', region: 'Europe', color: '#A47148',
     tiebreak: ['pts', 'gd', 'gf'],
     zones: [
       { key: 'auto', label: 'Automatic promotion', short: 'Top 2', from: 1, to: 2, tone: 'gold' },
@@ -128,7 +128,7 @@ export const LEAGUES = {
     note: 'Play-offs: 3rd v 6th and 4th v 5th over two legs (the higher place at home second), then a final at Wembley. Three clubs go up.',
   },
   mex: {
-    name: 'Liga MX', short: 'Liga MX', tag: 'MX', region: 'Mexico', pool: 'mls', season: '2026–27', color: '#52B788',
+    name: 'Liga MX', short: 'Liga MX', tag: 'MX', region: 'Mexico', pool: 'mls', color: '#52B788',
     // two tournaments a season (Apertura Jul-Dec, Clausura Jan-May); the published data and the table are the current
     // one only (scripts/sync.mjs). Official order: points, goal difference, goals scored, head-to-head, away goals
     // (then relegation coefficient and fair play, not modelled).
@@ -146,7 +146,7 @@ export const LEAGUES = {
   // 36 clubs, 1-8 to the round of 16, 9-24 to the knockout play-off (9/10 v 23/24 ... 15/16 v 17/18), 25-36 out;
   // two-legged ties, a single final at a neutral venue. Europa League 8 league-phase matches each, Conference League 6.
   uel: {
-    name: 'Europa League', short: 'Europa League', tag: 'UEL', region: 'Europe', season: '2026–27', color: '#56CFE1', cup: true,
+    name: 'Europa League', short: 'Europa League', tag: 'UEL', region: 'Europe', color: '#56CFE1', cup: true,
     tiebreak: ['pts', 'gd', 'gf', 'awayGf', 'w'],
     zones: [
       { key: 'r16', label: 'Round of 16', short: 'Top 8', from: 1, to: 8, tone: 'good' },
@@ -156,7 +156,7 @@ export const LEAGUES = {
     columns: ['r16', 'ko', 'champ'],
   },
   uecl: {
-    name: 'Conference League', short: 'Conference League', tag: 'UECL', region: 'Europe', season: '2026–27', color: '#B5838D', cup: true,
+    name: 'Conference League', short: 'Conference League', tag: 'UECL', region: 'Europe', color: '#B5838D', cup: true,
     tiebreak: ['pts', 'gd', 'gf', 'awayGf', 'w'],
     zones: [
       { key: 'r16', label: 'Round of 16', short: 'Top 8', from: 1, to: 8, tone: 'good' },

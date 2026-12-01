@@ -541,7 +541,7 @@ function viewCups() {
   const fav = favIds();
   return CUPS.map(c => {
     const L = D[c], head = `<div class="section"><h2>${LEAGUES[c].name}</h2>`;
-    if (!L) return `${head}</div><div class="card"><div class="empty small">No ${LEAGUES[c].base === 'mls' ? '' : '2026–27 '}matches published yet.</div></div>`;
+    if (!L) return `${head}</div><div class="card"><div class="empty small">No matches published yet.</div></div>`;
     const ms = matchesOf(c), next = ms.find(m => !isPlayed(m) && m.st !== 'canc' && m.st !== 'ppd'), last = ms.filter(isPlayed).at(-1);
     const stage = (next || last)?.stage, round = ms.filter(m => m.stage === stage);
     const mine = m => fav.has(L.teams[m.h].id) || fav.has(L.teams[m.a].id);
