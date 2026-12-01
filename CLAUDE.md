@@ -119,7 +119,9 @@ The match sheet shows the swings as "What's at stake".
   match big (nextBlock), what's at stake, the season strip (seasonStrip: last ten league results, next five as bars of
   the chance to win), chances. Explore's Ratings and Affinity lists put his teams' rows in kit colours (app.js kitRow). Match
   sheet: with one of his teams playing, the head is in its kit colours and its share of the chances bar too; What's at
-  stake is grouped by side. Still numbers first, less on screen beats more.
+  stake is grouped by side. Settings: Account, Your picks, Data, Model; actions are full-width rows (app.js settingsSheet
+  act), the two that drop something (Start Affinity over, Clear all my entries) in red. Still numbers first, less on
+  screen beats more.
 - Crests: ESPN has a few on white squares (Sacramento Republic, Phoenix, San Antonio); scripts/logos.py clears them. Check new clubs.
 - Clinched/eliminated must be proven, never inferred from simulations (simulations may only rule a proof out).
 - Kevin started following closely with the 2026 World Cup; don't judge clubs or players by whether he's heard of them.

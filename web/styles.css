@@ -386,3 +386,11 @@ tr.kit .muted, tr.kit .faint, tr.kit td.d30 span, tr.kit .move { color: color-mi
 .tri .mine { background: var(--mine); opacity: 1; }
 .kv-team { display: flex; align-items: center; gap: 8px; padding: 12px 18px 6px; font-weight: 700; font-size: 14.5px; }
 .kv-team .crest { width: 20px; height: 20px; }
+
+/* Settings (Kit room): a heavy title, actions as full-width rows, the ones that drop something in red */
+.sheet-title { margin: 0; font-size: 28px; font-weight: 800; font-stretch: 125%; letter-spacing: -.02em; }
+.field.act { width: 100%; text-align: left; font-weight: 600; min-height: 46px; }
+.field.act::after { content: "›"; color: var(--faint); font-size: 18px; }
+.field.act.danger { color: var(--bad); }
+.field.act:active { background: var(--card2); }
+.field > span:last-child:not(:first-child) { text-align: right; }

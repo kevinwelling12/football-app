@@ -1475,24 +1475,32 @@ function settingsSheet(keep = false) {
   const u = store.user(), st = store.status(), cfg = !!window.FIREBASE_CONFIG, dg = store.diag();
   const updated = Object.values(D)[0]?.updated;
   const n = Object.values(store.get().entries).reduce((s, e) => s + Object.keys(e).length, 0);
-  let html = `<div class="head"><div style="font-size:19px;font-weight:700">Settings</div></div>
-    <div class="block"><h4>Sync</h4>
-      <div class="field"><span>Account</span><span class="muted small">${u ? esc(u.email) : cfg ? 'Not signed in: saved on this device only' : 'Cloud sync not set up'}</span></div>
-      ${u ? `<div class="field"><span>Status</span><span class="small" style="color:${st === 'synced' ? 'var(--good)' : st === 'error' ? 'var(--bad)' : 'var(--muted)'}">${st}${dg.seen ? ` · checked ${new Date(dg.seen).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}` : ''}</span></div>
+  // Kit room (2026-12-01): four groups (Account, Your picks, Data, Model); actions are full-width rows, the two that
+  // drop something in red
+  const day = t => new Date(t).toLocaleDateString([], { month: 'short', day: 'numeric' });
+  const picks = (all, counted, since, cloud) => `${since ? `${counted} counting since ${day(since)}, ` : ''}${all} on this device${cloud != null ? `, ${cloud} in the cloud` : ''}`;
+  const act = (a, label, extra = '', attrs = '') => `<button class="field act${extra}" data-act="${a}"${attrs}><span>${label}</span></button>`;
+  const allAff = (store.get().affPicks || []).length, allP = (store.get().playerPicks || []).length;
+  let html = `<div class="head"><h2 class="sheet-title">Settings</h2></div>
+    <div class="block"><h4>Account</h4>
+      <div class="field"><span>${u ? esc(u.email) : cfg ? 'Not signed in' : 'Cloud sync not set up'}</span><span class="muted small">${u ? '' : cfg ? 'Saved on this device only' : ''}</span></div>
+      ${u ? `<div class="field"><span>Sync</span><span class="small" style="color:${st === 'synced' ? 'var(--good)' : st === 'error' ? 'var(--bad)' : 'var(--muted)'}">${st}${dg.seen ? `, checked ${new Date(dg.seen).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}` : ''}</span></div>
       ${dg.error ? `<div class="field"><span class="small" style="color:var(--bad)">${esc(dg.error)}</span></div>` : ''}` : ''}
-      <div class="field"><span>Affinity picks</span><span class="muted small">${affSince() ? `${affPicks().length} since ${new Date(affSince()).toLocaleDateString([], { month: 'short', day: 'numeric' })} · ` : ''}this device ${(store.get().affPicks || []).length}${dg.cloudPicks != null ? ` · cloud ${dg.cloudPicks}` : ''}</span></div>
-      <div class="field"><span>Player picks</span><span class="muted small">${pSince() ? `${pPicks().length} since ${new Date(pSince()).toLocaleDateString([], { month: 'short', day: 'numeric' })} · ` : ''}this device ${(store.get().playerPicks || []).length}${dg.cloudPlayerPicks != null ? ` · cloud ${dg.cloudPlayerPicks}` : ''}</span></div>
-      <div class="field"><span>Score entries</span><span class="muted small">this device ${n}${dg.cloudEntries != null ? ` · cloud ${dg.cloudEntries}` : ''}</span></div>
-      ${affPicks().length ? '<div class="btns"><button class="btn quiet" data-act="copypicks">Copy my club picks (to share for analysis)</button></div>' : ''}
-      ${affPicks().length ? '<div class="btns"><button class="btn quiet" data-act="aff-reset">Start Affinity over</button></div>' : ''}
-      ${affSince() && (store.get().affPicks || []).length > affPicks().length ? '<div class="btns"><button class="btn quiet" data-act="aff-undo">Bring back my earlier club picks</button></div>' : ''}
-      ${pPicks().length ? '<div class="btns"><button class="btn quiet" data-act="copypicks" data-which="players">Copy my player picks</button></div>' : ''}
-      ${pSince() && (store.get().playerPicks || []).length > pPicks().length ? '<div class="btns"><button class="btn quiet" data-act="p-undo">Bring back my earlier player picks</button></div>' : ''}
       ${cfg ? `<div class="btns">${u ? '<button class="btn" data-act="syncnow">Sync now</button><button class="btn quiet" data-act="signout">Sign out</button>' : '<button class="btn primary" data-act="signin">Sign in with Google</button>'}</div>` : ''}</div>
-    <div class="block"><h4>Data</h4><div class="field"><span>Results, fixtures and odds</span><span class="muted small">ESPN · ${updated ? new Date(updated).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '–'}</span></div>
-    ${n ? `<div class="field"><span>Scores you entered (still used over ESPN's)</span><span class="muted small">${n}</span></div>
-    <div class="btns"><button class="btn quiet" data-act="clear-entries">Clear all my entries</button></div>` : ''}</div>
-    <div class="block"><h4>Model</h4>${ORDER.filter(k => D[k]).map(k => { const M = D[k].model, t = M.test; return `<div class="field"><span>${LEAGUES[k].name}</span><span class="muted small">${t ? `log loss ${t.logloss}` : ''} · market ${Math.round(D[k].P.mktW * 100)}%</span></div>`; }).join('')}
+    <div class="block"><h4>Your picks</h4>
+      <div class="field"><span>Clubs</span><span class="muted small">${picks(allAff, affPicks().length, affSince(), dg.cloudPicks)}</span></div>
+      <div class="field"><span>Players</span><span class="muted small">${picks(allP, pPicks().length, pSince(), dg.cloudPlayerPicks)}</span></div>
+      ${affPicks().length ? act('copypicks', 'Copy my club picks to share for analysis') : ''}
+      ${pPicks().length ? act('copypicks', 'Copy my player picks', '', ' data-which="players"') : ''}
+      ${affSince() && allAff > affPicks().length ? act('aff-undo', 'Bring back my earlier club picks') : ''}
+      ${pSince() && allP > pPicks().length ? act('p-undo', 'Bring back my earlier player picks') : ''}
+      ${affPicks().length ? act('aff-reset', 'Start Affinity over', ' danger') : ''}</div>
+    <div class="block"><h4>Data</h4>
+      <div class="field"><span>Results, fixtures and odds</span><span class="muted small">ESPN, ${updated ? new Date(updated).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '–'}</span></div>
+      ${n || dg.cloudEntries ? `<div class="field"><span>Scores you entered</span><span class="muted small">${n} on this device${dg.cloudEntries != null ? `, ${dg.cloudEntries} in the cloud` : ''}</span></div>
+      <p class="note" style="margin:4px 18px 8px">They still count over ESPN's scores.</p>` : ''}
+      ${n ? act('clear-entries', 'Clear all my entries', ' danger') : ''}</div>
+    <div class="block"><h4>Model</h4>${ORDER.filter(k => D[k]).map(k => { const M = D[k].model, t = M.test; return `<div class="field"><span>${LEAGUES[k].name}</span><span class="muted small">${t ? `log loss ${t.logloss}, ` : ''}market ${Math.round(D[k].P.mktW * 100)}%</span></div>`; }).join('')}
     <p class="note" style="margin:10px 18px">Team strengths come from a Dixon-Coles model fitted on up to ten seasons (recent matches count more; half-life ${D.epl?.model.halfLife ?? '–'} days in Europe), using goals blended with a shots-on-target expected-goals proxy and pulled toward each club's Elo. Where DraftKings or another book has a line, the match odds blend in the market. Figures are from walk-forward backtests since 2021.</p></div>`;
   openSheet(html, { keep });
 }
