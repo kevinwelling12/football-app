@@ -198,4 +198,9 @@ export const MAIN = ['epl', 'bl', 'ucl', 'mls', 'nwsl', 'usl'];
 export const FAVORITES = ['Liverpool', 'Borussia Dortmund', 'Sacramento Republic FC', 'Portland Timbers', 'Portland Thorns FC'];
 // national teams followed by default (USMNT, USWNT), found by name in the international data: [competition sex, name]
 export const FAV_NATIONS = [['m', 'United States'], ['w', 'United States']];
+// Kit colours for your teams' slabs on Today (2026-12-01, the Kit room design): [background, text, edge stripe]; by team name
+export const KIT = {
+  'Liverpool': ['#C8102E', '#fff'], 'Borussia Dortmund': ['#FDE100', '#111'], 'Sacramento Republic FC': ['#870505', '#fff', '#D4A845'],
+  'Portland Timbers': ['#00482B', '#fff', '#D69A00'], 'Portland Thorns FC': ['#000', '#fff', '#C8102E'], 'United States': ['#0A3161', '#fff', '#B31942'],
+};
 export const zoneScope = z => z.scope || 'all';

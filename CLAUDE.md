@@ -110,10 +110,12 @@ The match sheet shows the swings as "What's at stake".
 - Never overwrite results Kevin entered. Score entry on match sheets was dropped 2026-11-19 (Kevin); entries he already made still
   win over ESPN's and can be cleared in Settings.
 - Terminology: "Affinity", "Matches" (not Games), "Race", "Scenarios".
-- Design: the MLS brand look since 2026-11-19 (Kevin; MLS Partner Brand Guidelines 2015, styles.css top and "MLS brand layer"):
-  navy #001F5B header and tab bar, light blue #00A1DE, red #E2231A, Barlow / Barlow Condensed (web/fonts, OFL; stands in for
-  the licensed DIN Next), uppercase condensed headlines, the 45-degree Slash on titles and selected tabs, one cut corner on
-  cards. Still numbers first, a competition's colour only as a small accent, less on screen beats more.
+- Design: "Kit room" since 2026-12-01 (Kevin chose it from three concepts): the app has no colour of its own. His teams'
+  kit colours (leagues.js KIT: background, text, edge stripe) are the only strong colour, as full-width slabs on Today
+  (teams with a match coming; the rest fold into "Nothing scheduled"); graphite #1C1E22 / off-white otherwise. One
+  typeface, Archivo (web/fonts, OFL, variable width): expanded for names and titles, condensed for leading numbers.
+  Sentence-case labels, words-only tab bar. Today done; Leagues (table with the Race chance merged in, kit-colour row for
+  his club) and the club page (kit-colour header, season strip) are next. Still numbers first, less on screen beats more.
 - Crests: ESPN has a few on white squares (Sacramento Republic, Phoenix, San Antonio); scripts/logos.py clears them. Check new clubs.
 - Clinched/eliminated must be proven, never inferred from simulations (simulations may only rule a proof out).
 - Kevin started following closely with the 2026 World Cup; don't judge clubs or players by whether he's heard of them.

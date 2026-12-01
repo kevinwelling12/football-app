@@ -1,5 +1,5 @@
 // Football: page shell, data, live scores, views. Views are plain template strings rendered into #view.
-import { LEAGUES, ORDER, MAIN, FAVORITES, FAV_NATIONS, CUPS, INTL, ALL } from './leagues.js';
+import { LEAGUES, ORDER, MAIN, FAVORITES, FAV_NATIONS, KIT, CUPS, INTL, ALL } from './leagues.js';
 import { prepare, standings, isPlayed, regular, simulate, decidedWinner, matchWinner } from './sim.js';
 import { matchGrid, outcomes, liveGrid, marketProbs, grid as dcGrid, advance, W } from './engine.js';
 import { statuses, scenarios as scenFor, describe } from './clinch.js';
@@ -49,14 +49,14 @@ function patch(a, b) {
 
 // ------------------------------------------------------------------ formatting
 const dark = () => matchMedia('(prefers-color-scheme: dark)').matches;
-function crest(t, cls = '') {
+function crest(t, cls = '', dk = dark()) { // dk: the dark-background crest (always on a kit slab)
   if (!t) return `<span class="crest ${cls}"></span>`;
   // local copies (scripts/logos.py clears ESPN's white squares); ESPN's resizer if a new club isn't saved yet
   // a failed load (a long list asks for many at once) is tried once more, then ESPN's copy (national teams: the flag
   // ESPN files under countries/), then hidden
-  const v = dark() ? '-d' : '', own = `logos/${t.id}${v}.png`;
+  const v = dk ? '-d' : '', own = `logos/${t.id}${v}.png`;
   // both URLs sit in escaped attributes, never inside the handler's code; a logo URL is only taken from ESPN's CDN
-  const espn = t.nat && /^https:\/\/a\.espncdn\.com\/[\w/.-]+$/.test(t.logo || '') ? t.logo : `https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/${dark() ? '500-dark' : '500'}/${encodeURIComponent(t.id)}.png&w=80&h=80`;
+  const espn = t.nat && /^https:\/\/a\.espncdn\.com\/[\w/.-]+$/.test(t.logo || '') ? t.logo : `https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/${dk ? '500-dark' : '500'}/${encodeURIComponent(t.id)}.png&w=80&h=80`;
   return `<img class="crest ${cls}" src="${esc(own)}" data-own="${esc(own)}" data-espn="${esc(espn)}" alt="" loading="lazy" decoding="async" onerror="const d=this.dataset;if(!d.r){d.r=1;setTimeout(()=>{this.src=d.own+'?r=1'},1200)}else if(!d.f){d.f=1;this.src=d.espn}else this.style.visibility='hidden'">`;
 }
 // shared pieces of the views
@@ -417,8 +417,11 @@ function viewToday() {
   for (const k of ALL) if (D[k]) for (const m of matchesOf(k)) if (m.st === 'live' && (LEAGUES[k].ko ? cupShown(k, m) : !quiet(k))) live.push([k, m]);
   if (live.length) out.push(`<div class="section"><h2><span class="live-dot"></span>Live</h2></div><div class="card row-gap">${live.map(([k, m]) => matchRow(k, m, { showLeague: true })).join('')}</div>`);
   // your clubs, soonest next match first (live counts as now); each card opens the club page
-  const mine = myClubs();
-  if (mine.length) out.push(`<div class="section"><h2>${mine.some(c => LEAGUES[c.k].intl) ? 'Your teams' : 'Your clubs'}</h2></div><div class="card row-gap compact-clubs">${mine.map(c => clubCard(c.k, c.i)).join('')}</div>`);
+  // teams with a match coming get a slab in their kit colours; the rest (off-season) fold into one plain list
+  const mine = myClubs(), on = mine.filter(c => c.nm), off = mine.filter(c => !c.nm);
+  if (mine.length) out.push(`<div class="section"><h2>${mine.some(c => LEAGUES[c.k].intl) ? 'Your teams' : 'Your clubs'}</h2></div>`
+    + (on.length ? `<div class="slabs">${on.map(c => clubCard(c.k, c.i, mine)).join('')}</div>` : '')
+    + (off.length ? `<div class="card row-gap compact-clubs">${on.length ? '<div class="lg-label">Nothing scheduled</div>' : ''}${off.map(c => clubCard(c.k, c.i, mine)).join('')}</div>` : ''));
   out.push(watchGuide());
   // matches: today and the next two match days, one at a time
   const byDay = new Map();
@@ -499,11 +502,12 @@ function nextMatch(id) {
   }
   return best;
 }
-function clubCard(k, i) {
+function clubCard(k, i, mine = []) {
   const L = D[k], t = L.teams[i], ms = matchesOf(k), rules = LEAGUES[k];
   const st = rules.intl ? null : standings(L, ms, rules).rows[i];
   const nm = nextMatch(t.id);
   const hl = headline(k, i);
+  const name = esc(clubLabel(t, mine));
   const where = st ? `${ord(st.pos)} · ${st.pts} pts` : `${LEAGUES[k].intl === 'w' ? "Women's" : "Men's"} team`; // one line on a phone (in a conference: the place in it; the club page names it)
   const tagOf = x => (x.k !== k ? ` <span class="faint">${LEAGUES[x.k].tag}</span>` : '');
   const side = x => { const { m, i: j } = x, home = m.h === j; return { home, opp: D[x.k].teams[home ? m.a : m.h], gf: home ? m.hs : m.as, ga: home ? m.as : m.hs }; };
@@ -514,10 +518,18 @@ function clubCard(k, i) {
       : `${dayLabel(dayKey(m.t))} ${fmtTime(m.t)} · ${home ? 'vs' : 'at'} ${esc(opp.s)}${tagOf(nm)}`;
   }
   const lm = lastMatch(t.id);
-  let lx = '';
-  if (lm) { const { home, opp, gf, ga } = side(lm), so = lm.m.so, sw = so ? (home ? so[0] > so[1] : so[1] > so[0]) : null, r = so ? (sw ? 'W' : 'L') : gf > ga ? 'W' : gf < ga ? 'L' : 'D'; lx = `<span class="res ${r}">${r}</span> ${gf}–${ga}${so ? ` (${home ? so[0] : so[1]}–${home ? so[1] : so[0]} pens)` : ''} ${home ? 'vs' : 'at'} ${esc(opp.s)}${tagOf(lm)}`; }
-  return `<a class="club-card" href="#/clubs/${slugOf(t)}">${crest(t, 'lg')}<div><div class="cc-top"><b>${esc(t.nat ? clubLabel(t, []) : t.s || t.n)}</b> ${rules.intl ? '' : `<span class="faint small">${LEAGUES[k].tag}</span> `}<span class="meta">${where}</span></div><div class="meta">${nx}</div>${lx ? `<div class="meta faint">${lx}</div>` : ''}</div>
-    ${champion(k) === i ? `<div><div class="big-num tick">✓</div><div class="tiny muted" style="text-align:right">Champions</div></div>` : hl ? `<div><div class="big-num">${pctTxt(hl.p)}</div><div class="tiny muted" style="text-align:right">${esc(hl.label)}</div></div>` : '<div></div>'}</a>`;
+  let lx = '', r = '';
+  if (lm) { const { home, opp, gf, ga } = side(lm), so = lm.m.so, sw = so ? (home ? so[0] > so[1] : so[1] > so[0]) : null; r = so ? (sw ? 'W' : 'L') : gf > ga ? 'W' : gf < ga ? 'L' : 'D'; lx = `${gf}–${ga}${so ? ` (${home ? so[0] : so[1]}–${home ? so[1] : so[0]} pens)` : ''} ${home ? 'vs' : 'at'} ${esc(opp.s)}${tagOf(lm)}`; }
+  // no league chance in doubt (a national team): the chance to go through its next knockout tie
+  const thr = !hl && nm ? throughOf(nm.k, nm.m) : null;
+  const num = champion(k) === i ? ['✓', 'Champions', ' tick'] : hl ? [pctTxt(hl.p), hl.label, ''] : thr != null ? [pctTxt(nm.m.h === nm.i ? thr : 1 - thr), 'To go through', ''] : null;
+  const kit = KIT[t.n];
+  // a slab in the team's kit colours (Today, a match coming): name and next match left, the number in doubt right
+  if (kit && nm) return `<a class="club-card slab" href="#/clubs/${slugOf(t)}" style="--kit:${kit[0]};--ink:${kit[1]};--edge:${kit[2] || kit[0]}">
+    <div><div class="sl-name">${crest(t, 'md', true)}<b>${name}</b></div><div class="sl-next">${nx}</div><div class="sl-last">${st ? `${ord(st.pos)} ${rules.tag}, ${st.pts} pts. ` : ''}${lx ? `${{ W: 'Won', D: 'Drew', L: 'Lost' }[r]} ${lx}` : ''}</div></div>
+    ${num ? `<div class="sl-num${num[2]}">${num[0]}<small>${esc(num[1])}</small></div>` : '<div></div>'}</a>`;
+  return `<a class="club-card" href="#/clubs/${slugOf(t)}">${crest(t, 'lg')}<div><div class="cc-top"><b>${name}</b> ${rules.intl ? '' : `<span class="faint small">${LEAGUES[k].tag}</span> `}<span class="meta">${where}</span></div><div class="meta">${nx}</div>${lx ? `<div class="meta faint"><span class="res ${r}">${r}</span> ${lx}</div>` : ''}</div>
+    ${num ? `<div><div class="big-num${num[2]}">${num[0]}</div><div class="tiny muted" style="text-align:right">${esc(num[1])}</div></div>` : '<div></div>'}</a>`;
 }
 
 // ------------------------------------------------------------------ League views
