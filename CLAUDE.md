@@ -20,7 +20,7 @@ Used mostly on iPhone/iPad Safari in dark mode: check every change at 375px wide
 
 ## Layout
     web/                 the site, deployed as-is (no build step, ES modules, no npm dependencies)
-      app.js             shell, routing (#/today, #/league/<k>/<matches|table|bracket|odds|scenarios|elo|affinity> (elo: the league's clubs by Elo with the 30-day change, app.js eloTable, shared with Explore > Ratings) (bracket: USL, NWSL, MLS play-offs and the three UEFA cups' knockouts; app.js BRACKET), #/clubs/<club-slug>, #/explore), views, sheets
+      app.js             shell, routing (#/today, #/league/<k>/<matches|table|bracket|scenarios|elo|affinity> (table: the Race chances folded in as one picked column, app.js chanceCol, since 2026-12-01; an old /odds link opens it) (elo: the league's clubs by Elo with the 30-day change, app.js eloTable, shared with Explore > Ratings) (bracket: USL, NWSL, MLS play-offs and the three UEFA cups' knockouts; app.js BRACKET), #/clubs/<club-slug>, #/explore), views, sheets
       engine.js          scoreline grids (Dixon-Coles), market blend, live grids, knockout odds, RNG; shared with Node
       sim.js             tables + tiebreakers, season Monte Carlo, post-season brackets (ucl = all three UEFA cups: halves drawn from the seed pairs, 1/2 v 7/8 paths in the quarter-finals, mls, nwsl, usl, efl = Championship promotion, mex)
       clinch.js          clinched/eliminated proofs (quick bound, then max-flow) and this-round scenarios
@@ -114,8 +114,10 @@ The match sheet shows the swings as "What's at stake".
   kit colours (leagues.js KIT: background, text, edge stripe) are the only strong colour, as full-width slabs on Today
   (teams with a match coming; the rest fold into "Nothing scheduled"); graphite #1C1E22 / off-white otherwise. One
   typeface, Archivo (web/fonts, OFL, variable width): expanded for names and titles, condensed for leading numbers.
-  Sentence-case labels, words-only tab bar. Today done; Leagues (table with the Race chance merged in, kit-colour row for
-  his club) and the club page (kit-colour header, season strip) are next. Still numbers first, less on screen beats more.
+  Sentence-case labels, words-only tab bar. Leagues table: one chance column, zones as labelled dashed lines, his club's
+  row in its kit colours. Club page (Clubs tab): kit-colour head with the tabs on it (app.js teamHead); Overview = the next
+  match big (nextBlock), what's at stake, the season strip (seasonStrip: last ten league results, next five as bars of
+  the chance to win), chances. Still numbers first, less on screen beats more.
 - Crests: ESPN has a few on white squares (Sacramento Republic, Phoenix, San Antonio); scripts/logos.py clears them. Check new clubs.
 - Clinched/eliminated must be proven, never inferred from simulations (simulations may only rule a proof out).
 - Kevin started following closely with the 2026 World Cup; don't judge clubs or players by whether he's heard of them.

@@ -326,3 +326,54 @@ td.d30 .move { display: inline-block; min-width: 28px; text-align: right; margin
 .scrolls { --fl: 0px; --fr: 0px; -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
   mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); }
 .scrolls.fl { --fl: 32px; } .scrolls.fr { --fr: 32px; }
+
+/* Leagues table (Kit room): one chance column, zones as labelled dashed lines, your club's row in its kit colours */
+.chance-pick { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: -2px 0 10px; }
+td.pct { font-weight: 800; font-stretch: 75%; font-size: 17px; width: 50px; }
+td.pct.lo { color: var(--faint); font-weight: 500; font-stretch: 100%; font-size: 14px; }
+td.gd { color: var(--muted); }
+tr.zl td { border-top: 0; padding-top: 3px; padding-bottom: 3px; }
+tr.zl span { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--faint); }
+tr.zl span::before { content: ""; flex: 1; border-top: 1px dashed var(--faint); }
+tr.zl + tr td { border-top-color: transparent; }
+tr.kit td { background: var(--kit); color: var(--ink); font-weight: 700; border-top-color: transparent; padding-top: 12px; padding-bottom: 12px; }
+tr.kit td.pos, tr.kit td.gd, tr.kit td.pct.lo { color: color-mix(in srgb, var(--ink) 85%, transparent); }
+tr.kit .ctag { color: inherit; background: rgba(0,0,0,.18); }
+tr.kit td.club span { font-weight: 700; }
+tr.kit + tr td { border-top-color: transparent; }
+
+/* Club page (Kit room): your team's head is a slab of its kit colours with the tabs on it; the selected chip matches */
+.cchip.on[style] { background: var(--kit); color: var(--ink); box-shadow: inset 3px 0 0 var(--edge); }
+.hero { background: var(--kit); color: var(--ink); box-shadow: inset 5px 0 0 var(--edge); padding: 18px 16px 14px 20px; }
+.hero-id { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px; }
+.hero-id .crest.lg { width: 52px; height: 52px; }
+.hero h2 { margin: 0; font-size: clamp(24px, 7.4vw, 32px); font-weight: 800; font-stretch: 110%; letter-spacing: -.02em; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-id > div { min-width: 0; }
+.hero .small { opacity: .88; margin-top: 4px; }
+.hero .ctag { color: inherit; background: rgba(0,0,0,.18); }
+.hero .star, .hero .star.on { color: inherit; }
+.hero .csub { margin: 16px 0 0; background: rgba(0,0,0,.2); }
+.hero .csub button { color: inherit; opacity: .8; }
+.hero .csub button.on { background: var(--ink); color: var(--kit); opacity: 1; }
+/* Overview: the next match, big */
+.nextm { display: block; width: 100%; text-align: left; padding: 16px 0 14px; }
+.nextm .nm-top { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 12px; padding: 0 18px; }
+.nextm .nm-opp { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 22px; font-weight: 800; font-stretch: 112%; letter-spacing: -.015em; min-width: 0; }
+.nextm .nm-opp span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nextm .nm-num { text-align: right; font-size: 42px; font-weight: 800; font-stretch: 70%; line-height: .9; }
+.nextm .nm-num small { display: block; font-size: 12.5px; font-weight: 500; font-stretch: 100%; color: var(--muted); margin-top: 4px; }
+.nextm .tri { height: 6px; margin-top: 14px; }
+.tri .w { background: var(--kit, var(--fg)); } .tri .a { background: var(--muted); opacity: .6; }
+.kitted .tri .w { box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+/* the season strip */
+.strip { display: flex; align-items: flex-end; gap: 3px; height: 62px; padding: 0 18px; }
+.strip.past { height: auto; }
+.strip i, .key i { width: 10px; height: 10px; border-radius: 2px; flex: none; display: inline-block; }
+.strip .W, .key .W { background: var(--fg); } .strip .D, .key .D { background: var(--faint); } .strip .L, .key .L { box-shadow: inset 0 0 0 1.5px var(--faint); }
+.strip .now { width: 2px; height: 62px; background: var(--kit, var(--fg)); margin: 0 7px; border-radius: 1px; }
+.strip .f { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; width: 32px; flex: none; height: 62px; font-size: 10.5px; color: var(--muted); }
+.strip .f u { display: block; width: 18px; border-radius: 2px 2px 0 0; background: var(--muted); }
+.strip .f:first-of-type u { background: var(--kit, var(--fg)); }
+.key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; padding: 0 18px; font-size: 12px; color: var(--faint); }
+.key span { display: inline-flex; align-items: center; gap: 5px; }
+.last-row { display: block; margin: 10px 18px 2px; font-size: 13.5px; color: var(--muted); text-align: left; }

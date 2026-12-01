@@ -12,8 +12,8 @@ const $ = s => document.querySelector(s);
 const D = {}, SIM = {}, LIVE = {};
 let TRAITS = {}, AFF = null, PLAYERS = {}, PAFF = null;
 const SIMS = 10000;
-let route = { tab: 'today', lg: localGet('lg'), sub: localGet('sub') || 'table', club: null };
-const ui = { qlg: localGet('qlg') || '', pqlg: localGet('pqlg') || '', tableMode: 'now', ratingsLg: 'eur', week: {}, more: {}, tday: null };
+let route = { tab: 'today', lg: localGet('lg'), sub: (localGet('sub') || 'table').replace(/^odds$/, 'table'), club: null };
+const ui = { qlg: localGet('qlg') || '', pqlg: localGet('pqlg') || '', tableMode: 'now', tchance: {}, ratingsLg: 'eur', week: {}, more: {}, tday: null };
 // domestic leagues before the UEFA cups: a club belongs to its own league (Real Madrid is La Liga, Aston Villa the
 // Premier League); a cup only claims clubs from leagues the app doesn't show (Celtic, Benfica)
 const HOME_ORDER = [...ORDER.filter(k => !LEAGUES[k].cup), ...ORDER.filter(k => LEAGUES[k].cup)];
@@ -539,7 +539,6 @@ function viewLeague() {
   const k = route.lg, L = D[k]; if (!L) return '<div class="spinner">Loading…</div>';
   runSim(k);
   if (route.sub === 'matches') return viewMatches(k);
-  if (route.sub === 'odds') return viewOdds(k);
   if (route.sub === 'scenarios') return viewScenarios(k);
   if (route.sub === 'bracket' && BRACKET[LEAGUES[k].playoffs?.type]) return viewBracket(k);
   if (route.sub === 'affinity') return viewLeagueAffinity(k);
@@ -606,18 +605,47 @@ function viewIntl() {
 const CSUBS = [['overview', 'Overview'], ['matches', 'Matches'], ['table', 'Table'], ['about', 'About']];
 const clubSub = () => (CSUBS.some(([x]) => x === ui.csub) ? ui.csub : 'overview');
 const subTabs = sub => `<nav class="csub">${CSUBS.map(([x, n]) => `<button data-csub="${x}" class="${sub === x ? 'on' : ''}">${n}</button>`).join('')}</nav>`;
-// the next match (with its chances) and the last result, across competitions
-function nextLast(id, home) {
-  const nm = nextMatch(id), lm = lastMatch(id);
-  const rows = [nm && matchRow(nm.k, nm.m, { showLeague: nm.k !== home, withDay: true }), lm && matchRow(lm.k, lm.m, { showLeague: lm.k !== home, withDay: true })].filter(Boolean);
-  return rows.length ? `<div class="block"><h4>Next and last</h4><div class="row-gap">${rows.join('')}</div></div>` : '';
+// A team page's head: on your team's page (Clubs tab) a slab in its kit colours with the tabs on it; else the plain head
+function teamHead(t, line, page, sub) {
+  const fav = favIds(), kit = page && fav.has(t.id) && KIT[t.n];
+  const star = `<button class="star ${fav.has(t.id) ? 'on' : ''}" data-star="${t.id}" aria-label="Follow">${fav.has(t.id) ? '★' : '☆'}</button>`;
+  if (kit) return `<div class="hero"><div class="hero-id">${crest(t, 'lg', true)}<div><h2>${esc(t.nat ? clubLabel(t, []) : t.s || t.n)}</h2><div class="small">${line}</div></div>${star}</div>${subTabs(sub)}</div>`;
+  return `<div class="vs" style="grid-template-columns:auto 1fr auto;text-align:left;padding:14px 18px">${crest(t, 'lg')}<div><div style="font-size:19px;font-weight:700">${esc(t.n)}</div><div class="small muted">${line}</div></div>${star}</div>${subTabs(sub)}`;
+}
+// Overview's first block: the next match, big, with its win / draw / loss chances (a tap opens the match sheet)
+function nextBlock(id, home) {
+  const nm = nextMatch(id); if (!nm) return '';
+  const { k, m, i } = nm, L = D[k], me = m.h === i, opp = L.teams[me ? m.a : m.h];
+  if (m.st === 'live' || !m.lh) return `<div class="block"><h4>Next</h4>${matchRow(k, m, { showLeague: k !== home, withDay: true })}</div>`;
+  const p = probsFor(L, m), w = me ? p.H : p.A, l = me ? p.A : p.H, r = x => Math.round(x * 100);
+  return `<button class="block nextm" data-match="${k}:${m.id}"><div class="nm-top"><div><div class="small muted">${esc(dayLabel(dayKey(m.t)))} ${fmtTime(m.t)}${k !== home ? ` · ${esc(LEAGUES[k].name)}` : ''}</div>
+    <div class="nm-opp">${me ? 'vs' : 'at'} ${crest(opp, 'md')}<span>${esc(opp.s)}</span></div></div><div class="nm-num">${r(w)}%<small>to win</small></div></div>
+    <div class="tri"><i class="w" style="width:${w * 100}%"></i><i class="d" style="width:${p.D * 100}%"></i><i class="a" style="width:${l * 100}%"></i></div>
+    <div class="tri-labels"><span>Win ${r(w)}</span><span>Draw ${r(p.D)}</span><span>Loss ${r(l)}</span></div></button>`;
+}
+// The season on one line (concept B, 2026-12-01): the last ten results in the league as squares (won solid, drew grey,
+// lost hollow), a line for today, then the next five matches as bars as tall as the chance to win; the last result below
+function seasonStrip(t, k) {
+  const L = D[k], i = L.teams.findIndex(x => x.id === t.id); if (i < 0) return '';
+  const ms = matchesOf(k).filter(m => m.h === i || m.a === i).sort((a, b) => a.t.localeCompare(b.t));
+  const res = m => { const me = m.h === i, f = me ? m.hs : m.as, g = me ? m.as : m.hs; if (m.so) return (me ? m.so[0] > m.so[1] : m.so[1] > m.so[0]) ? 'W' : 'L'; return f > g ? 'W' : f < g ? 'L' : 'D'; };
+  const played = ms.filter(isPlayed), next = ms.filter(m => !isPlayed(m) && m.st !== 'canc' && m.st !== 'ppd' && m.st !== 'live').slice(0, 5);
+  if (!played.length && !next.length) return '';
+  const n = { W: 0, D: 0, L: 0 }; for (const m of played) n[res(m)]++;
+  const word = { W: 'Won', D: 'Drew', L: 'Lost' };
+  const sq = played.slice(-10).map(m => `<i class="${res(m)}" title="${word[res(m)]} ${m.h === i ? m.hs : m.as}–${m.h === i ? m.as : m.hs} ${m.h === i ? 'vs' : 'at'} ${esc(L.teams[m.h === i ? m.a : m.h].s)}"></i>`).join('');
+  const bars = next.map(m => { const me = m.h === i, o = L.teams[me ? m.a : m.h], p = m.lh ? probsFor(L, m) : null, w = p ? (me ? p.H : p.A) : 0;
+    return `<span class="f" title="${me ? 'vs' : 'at'} ${esc(o.s)}${p ? `: ${Math.round(w * 100)}% to win` : ''}"><u style="height:${Math.round(w * 44)}px"></u>${me ? '' : '@'}${esc(o.a)}</span>`; }).join('');
+  const lm = played.at(-1);
+  const last = lm ? `<button class="last-row" data-match="${k}:${lm.id}">Last: ${word[res(lm)]} ${lm.h === i ? lm.hs : lm.as}–${lm.h === i ? lm.as : lm.hs}${lm.so ? ` (${lm.h === i ? lm.so[0] : lm.so[1]}–${lm.h === i ? lm.so[1] : lm.so[0]} pens)` : ''} ${lm.h === i ? 'vs' : 'at'} ${esc(L.teams[lm.h === i ? lm.a : lm.h].s)}</button>` : '';
+  return `<div class="block"><h4>${esc(LEAGUES[k].name)}: last ${Math.min(10, played.length)}${next.length ? `, next ${next.length}` : ''}</h4><div class="strip${next.length ? '' : ' past'}">${sq}${next.length ? `<i class="now"></i>${bars}` : ''}</div>
+    <div class="key"><span><i class="W"></i>Won ${n.W}</span><span><i class="D"></i>Drew ${n.D}</span><span><i class="L"></i>Lost ${n.L}</span>${next.length ? '<span>Bars: chance to win</span>' : ''}</div>${last}</div>`;
 }
 // A national team: rating, its competitions' groups, its schedule across them
-function nationBody(k, i) {
+function nationBody(k, i, page = false) {
   const t = D[k].teams[i], fav = favIds(), b = D[k].base, avg = (b[0] + b[1]) / 2, sub = clubSub();
-  let html = `<div class="vs" style="grid-template-columns:auto 1fr auto;text-align:left;padding:14px 18px">${crest(t, 'lg')}<div><div style="font-size:19px;font-weight:700">${esc(t.n)}</div><div class="small muted">${t.nat === 'w' ? "Women's" : "Men's"} national team · Elo ${t.elo}</div></div><button class="star ${fav.has(t.id) ? 'on' : ''}" data-star="${t.id}" aria-label="Follow">${fav.has(t.id) ? '★' : '☆'}</button></div>`;
-  html += subTabs(sub);
-  if (sub === 'overview') return html + stakesBlock(t.id) + nextLast(t.id, null);
+  let html = teamHead(t, `${t.nat === 'w' ? "Women's" : "Men's"} national team · Elo ${t.elo}`, page, sub);
+  if (sub === 'overview') { const lm = lastMatch(t.id); return html + nextBlock(t.id, null) + stakesBlock(t.id) + (lm ? `<div class="block"><h4>Last</h4>${matchRow(lm.k, lm.m, { showLeague: true, withDay: true })}</div>` : ''); }
   if (sub === 'matches') return html + scheduleOf(t.id, null);
   if (sub === 'table') {
     let tb = '';
@@ -777,6 +805,9 @@ function clinchTag(rules, R, i) {
 }
 const tagHtml = t => (t ? `<span class="ctag ${t.tone}">${esc(t.text)}</span>` : '');
 
+// Table (Kit room, 2026-12-01: the Race tab folded in): standings with one chance column, picked from the league's
+// Race columns (ui.tchance per league; default the one most in doubt for your club); zones as labelled dashed lines;
+// your club's row in its kit colours
 function viewTable(k) {
   const L = D[k], rules = LEAGUES[k], ms = matchesOf(k), S = SIM[k]?.sim, R = S ? SIM[k] : null, fav = favIds();
   // Live: matches in progress counted at their current score ("as it stands"); only offered while one is on
@@ -788,40 +819,66 @@ function viewTable(k) {
   const scope = rules.groups ? 'group' : 'all', proj = mode === 'proj' && S;
   const tbtn = (m, label) => `<button data-tmode="${m}" class="${(m === 'proj' ? proj : m === mode && !proj) ? 'on' : ''}">${label}</button>`;
   let html = `<div class="section"><h2>${proj ? 'Projected finish' : live ? 'As it stands' : 'Standings'}</h2><span class="toggle">${tbtn('now', 'Now')}${liveNow.length ? tbtn('live', '<span class="live-dot"></span>Live') : ''}${tbtn('proj', 'Projected')}</span></div>`;
+  const cols = rules.columns, ch = S && !proj ? chanceCol(k) : null;
+  if (ch) html += `<div class="chance-pick"><span class="small muted">Chance of</span><span class="toggle">${cols.map(c => `<button data-tchance="${k}:${c}" class="${c === ch ? 'on' : ''}">${esc(colLabel(rules, c))}</button>`).join('')}</span></div>`;
   const favRows = L.teams.filter(t => fav.has(t.id));
   if (favRows.length && L.teams.length > 12) html += `<div class="jump">${favRows.map(t => `<button data-jump="row-${k}-${t.id}">${crest(t)}${esc(t.s)} ↓</button>`).join('')}</div>`;
   for (const g of st.groups) {
     let rows = g.idx.map(i => st.rows[i]);
     if (proj) rows = rows.slice().sort((a, b) => S.teams[a.i].avgPos - S.teams[b.i].avgPos);
     else rows.sort((a, b) => a.pos - b.pos);
-    const cuts = new Set(rules.zones.filter(z => (z.scope || 'all') === scope && z.key !== 'title' && z.key !== 'shield').flatMap(z => [z.from - 1, z.to]));
+    const n = rows.length, ncol = proj ? 5 : ch ? 11 : 10;
+    // zone lines: below a zone that starts at the top or sits in the top half, above one in the bottom half
+    const after = new Map();
+    for (const z of rules.zones) {
+      if ((z.scope || 'all') !== scope || z.key === 'title' || z.key === 'shield') continue;
+      const below = z.from === 1 || (z.to < n && z.from <= n / 2), at = below ? z.to : z.from - 1;
+      if (at >= 1 && at < n && !after.has(at)) after.set(at, z.label);
+    }
+    const zl = pos => (after.has(pos) ? `<tr class="zl"><td colspan="${ncol}"><span>${esc(after.get(pos))}</span></td></tr>` : '');
     const head = proj
       ? `<tr><th>#</th><th class="club">${esc(g.name || 'Club')}</th><th>Pts</th><th class="wide">Range</th><th>Avg</th></tr>`
-      : `<tr><th>#</th><th class="club">${esc(g.name || 'Club')}</th><th>P</th><th class="wide">W</th><th class="wide">D</th><th class="wide">L</th><th class="wide">GF</th><th class="wide">GA</th><th>GD</th><th>Pts</th></tr>`;
-    const body = rows.map((r, n) => {
-      const pos = n + 1, t = L.teams[r.i], T = S?.teams[r.i];
-      const cls = `click${cuts.has(n) && n ? ' cut' : ''}${fav.has(t.id) ? ' me' : ''}`;
+      : `<tr><th>#</th><th class="club">${esc(g.name || 'Club')}</th><th class="wide">P</th><th class="wide">W</th><th class="wide">D</th><th class="wide">L</th><th class="wide">GF</th><th class="wide">GA</th><th>GD</th><th>Pts</th>${ch ? `<th>${esc(colLabel(rules, ch))}</th>` : ''}</tr>`;
+    const body = rows.map((r, x) => {
+      const pos = x + 1, t = L.teams[r.i], T = S?.teams[r.i], kit = fav.has(t.id) && KIT[t.n];
+      const cls = `click${fav.has(t.id) ? ' me' : ''}${kit ? ' kit' : ''}`, kst = kit ? ` style="--kit:${kit[0]};--ink:${kit[1]}"` : '';
       let extra = '';
       if (live) {
         const m = playing.get(r.i), move = before.rows[r.i].pos - r.pos;
         if (move) extra += `<span class="move ${move > 0 ? 'up' : 'down'}">${move > 0 ? '▲' : '▼'}${Math.abs(move)}</span>`;
         if (m) extra += `<span class="live-pill">${m.h === r.i ? m.hs : m.as}–${m.h === r.i ? m.as : m.hs} ${esc(liveLabel(m, ''))}</span>`;
       }
-      const name = `<td class="club"><div class="cl">${crest(t)}<span>${esc(t.s)}</span>${fav.has(t.id) ? '<span class="faint">★</span>' : ''}${live ? '' : tagHtml(clinchTag(rules, R, r.i))}${extra}</div></td>`;
-      const z = `style="--z:${zoneColor(rules, pos, scope)}"`;
+      const name = `<td class="club"><div class="cl">${crest(t, '', kit ? true : dark())}<span>${esc(t.s)}</span>${fav.has(t.id) && !kit ? '<span class="faint">★</span>' : ''}${live ? '' : tagHtml(clinchTag(rules, R, r.i))}${extra}</div></td>`;
       const rid = fav.has(t.id) ? ` id="row-${k}-${t.id}"` : '';
-      if (proj) return `<tr class="${cls}"${rid} data-club="${k}:${r.i}"><td class="pos" ${z}>${pos}</td>${name}<td class="pts">${Math.round(T.pts)}</td><td class="wide muted">${T.ptsRange[0]}–${T.ptsRange[1]}</td><td class="muted">${T.avgPos.toFixed(1)}</td></tr>`;
-      return `<tr class="${cls}"${rid} data-club="${k}:${r.i}"><td class="pos" ${z}>${pos}</td>${name}<td>${r.p}</td><td class="wide">${r.w}</td><td class="wide">${r.d}</td><td class="wide">${r.l}</td><td class="wide">${r.gf}</td><td class="wide">${r.ga}</td><td>${r.gd > 0 ? '+' : ''}${r.gd}</td><td class="pts">${r.pts}</td></tr>`;
+      if (proj) return `<tr class="${cls}"${kst}${rid} data-club="${k}:${r.i}"><td class="pos">${pos}</td>${name}<td class="pts">${Math.round(T.pts)}</td><td class="wide muted">${T.ptsRange[0]}–${T.ptsRange[1]}</td><td class="muted">${T.avgPos.toFixed(1)}</td></tr>${zl(pos)}`;
+      return `<tr class="${cls}"${kst}${rid} data-club="${k}:${r.i}"><td class="pos">${pos}</td>${name}<td class="wide">${r.p}</td><td class="wide">${r.w}</td><td class="wide">${r.d}</td><td class="wide">${r.l}</td><td class="wide">${r.gf}</td><td class="wide">${r.ga}</td><td class="gd">${r.gd > 0 ? '+' : ''}${r.gd}</td><td class="pts">${r.pts}</td>${ch ? chanceCell(k, r.i, ch) : ''}</tr>${zl(pos)}`;
     }).join('');
     html += `<div class="card" style="margin-bottom:10px"><table>${head}${body}</table></div>`;
   }
   if (R && Object.values(R.status).some(z => Object.keys(z).length)) html += `<p class="note">Tags are proven, not simulated: "In" = play-off place clinched, "Out" = eliminated, "Top 4" and the like = clinched at least that place.</p>`;
-  html += `<div class="legend">${rules.zones.filter(z => z.key !== 'title' && z.key !== 'shield').map(z => `<span style="--z:${toneVar(z.tone)}">${esc(z.label)}</span>`).join('')}</div>`;
   if (proj) html += `<p class="note">Average points and the likely range (80% of ${SIMS.toLocaleString()} simulated seasons), ordered by average finish.</p>`;
   else if (live) html += `<p class="note">${liveNow.length} match${liveNow.length > 1 ? 'es' : ''} in progress counted at the current score. Arrows: places moved since kickoff.</p>`;
   else if (!S) html += '<p class="note">Running simulations…</p>';
+  if (ch) html += `<p class="note">Percent chance from ${SIMS.toLocaleString()} simulated seasons. ✓ = clinched, – = eliminated (proven, not simulated). ${S.rounds.length ? "Post-season brackets follow the competition's format; higher seeds host. " : ''}Match odds blend our model with ${blendLabel(L)}.</p>`;
   if (rules.note) html += `<p class="note">${L.tour ? `${esc(L.tour)} table. ` : ''}${esc(rules.note)}</p>`;
   return html;
+}
+// the chance column shown: the one picked, else the one most in doubt for your clubs here, else the second (Top 4 and the like)
+function chanceCol(k) {
+  const rules = LEAGUES[k], cols = rules.columns, S = SIM[k].sim, fav = favIds();
+  if (cols.includes(ui.tchance[k])) return ui.tchance[k];
+  const val = (i, c) => (rules.zones.some(z => z.key === c) ? S.teams[i].zone[c] : S.teams[i].rounds[c] ?? 0);
+  const mine = D[k].teams.map((t, i) => i).filter(i => fav.has(D[k].teams[i].id));
+  let best = null;
+  for (const i of mine) for (const c of cols) { const d = Math.abs(val(i, c) - 0.5); if (val(i, c) > 0.005 && val(i, c) < 0.995 && (!best || d < best.d)) best = { c, d }; }
+  return best?.c || cols[1] || cols[0];
+}
+// one Race cell: the chance, or ✓ / – when proven
+function chanceCell(k, i, c) {
+  const rules = LEAGUES[k], R = SIM[k], T = R.sim.teams[i];
+  const isZone = rules.zones.some(z => z.key === c), champ = c === 'champ' ? champion(k) : null;
+  const p = isZone ? T.zone[c] : T.rounds[c] ?? 0, status = isZone ? R.status[c]?.[i] : champ != null ? (champ === i ? 'in' : 'out') : postOut(k, i) ? 'out' : null;
+  return `<td class="pct${!status && (p < 0.05) ? ' lo' : ''}">${pct(p, status)}</td>`;
 }
 
 const colLabel = (rules, key) => rules.zones.find(z => z.key === key)?.short || { champ: 'Win', up: 'Up' }[key] || key;
@@ -829,32 +886,6 @@ const colLabel = (rules, key) => rules.zones.find(z => z.key === key)?.short || 
 const roundName = (rules, key) => ({ up: 'Promotion', final: rules.playoffs?.type === 'efl' ? 'Reach the play-off final' : 'Reach the final',
   champ: rules.playoffs?.type === 'ucl' ? 'Win the competition' : rules.playoffs?.type === 'efl' ? 'Win the play-offs' : 'Win the title' }[key] || key);
 
-function viewOdds(k) {
-  const L = D[k], rules = LEAGUES[k], R = SIM[k]?.sim ? SIM[k] : null; if (!R) return '<div class="spinner">Simulating…</div>';
-  const S = R.sim, st = standings(L, matchesOf(k), rules), fav = favIds();
-  const cols = rules.columns, roundsAll = S.rounds;
-  const groups = st.groups;
-  let html = `<div class="section"><h2>Race</h2><span class="aside">${SIMS.toLocaleString()} seasons</span></div>`;
-  for (const g of groups) {
-    const rows = g.idx.slice().sort((a, b) => S.teams[a].avgPos - S.teams[b].avgPos);
-    html += `<div class="card" style="margin-bottom:10px"><table><tr><th class="club">${esc(g.name || 'Club')}</th><th class="wide">Pts</th>${cols.map(c => `<th>${esc(colLabel(rules, c))}</th>`).join('')}</tr>`;
-    for (const i of rows) {
-      const t = L.teams[i], T = S.teams[i];
-      const cells = cols.map(c => {
-        const isZone = rules.zones.some(z => z.key === c);
-        const champ = c === 'champ' ? champion(k) : null;
-        const p = isZone ? T.zone[c] : T.rounds[c] ?? 0, status = isZone ? R.status[c]?.[i] : champ != null ? (champ === i ? 'in' : 'out') : postOut(k, i) ? 'out' : null;
-        const z = rules.zones.find(z => z.key === c), tone = z ? toneVar(z.tone) : 'var(--gold)';
-        const heat = status ? 0 : p * 0.32;
-        return `<td class="pct"><span class="heat" style="background:${tone};opacity:${heat}"></span><b>${pct(p, status)}</b></td>`;
-      }).join('');
-      html += `<tr class="click${fav.has(t.id) ? ' me' : ''}" data-club="${k}:${i}"><td class="club"><div class="cl">${crest(t)}<span>${esc(t.s)}</span></div></td><td class="muted wide">${Math.round(T.pts)}</td>${cells}</tr>`;
-    }
-    html += '</table></div>';
-  }
-  html += `<p class="note">Percent chance from ${SIMS.toLocaleString()} simulated seasons. ✓ = clinched, – = eliminated (proven, not simulated). ${roundsAll.length ? 'Post-season brackets follow the competition\'s format; higher seeds host.' : ''} Match odds blend our model with ${blendLabel(L)}.</p>`;
-  return html;
-}
 // ---- match importance / match of the week
 const fixInfo = (k, id) => SIM[k]?.sim?.fixtures.find(f => f.id === id);
 const zoneName = (k, key) => LEAGUES[k].zones.find(z => z.key === key)?.label || roundName(LEAGUES[k], key);
@@ -1040,8 +1071,9 @@ function viewClubs() {
   let html = '';
   if (my.length) {
     const sel = my.find(c => slugOf(c.t) === route.club) || my[0];
-    html += `<nav class="club-chips">${my.map(c => `<a class="cchip ${c === sel ? 'on' : ''}" href="#/clubs/${slugOf(c.t)}">${crest(c.t)}<span>${esc(clubLabel(c.t, my))}</span></a>`).join('')}</nav>
-      <div class="card club-page">${clubBody(sel.k, sel.i, true)}</div>`;
+    const kit = KIT[sel.t.n], kst = kit ? ` style="--kit:${kit[0]};--ink:${kit[1]};--edge:${kit[2] || kit[0]}"` : '';
+    html += `<nav class="club-chips">${my.map(c => `<a class="cchip ${c === sel ? 'on' : ''}" href="#/clubs/${slugOf(c.t)}"${c === sel ? kst : ''}>${crest(c.t, '', c === sel && kit ? true : dark())}<span>${esc(clubLabel(c.t, my))}</span></a>`).join('')}</nav>
+      <div class="card club-page${kit ? ' kitted' : ''}"${kst}>${clubBody(sel.k, sel.i, true)}</div>`;
   } else html += `<div class="card"><div class="empty">No clubs followed yet: tap ☆ on any club.</div></div>`;
   return html;
 }
@@ -1349,7 +1381,7 @@ function clubSheet(k, i, keep = false) {
 }
 // Everything about a club: the sheet and the club page (Clubs tab) share it. k = its league (home).
 function clubBody(k, i, page = false) {
-  if (LEAGUES[k].intl) return nationBody(k, i);
+  if (LEAGUES[k].intl) return nationBody(k, i, page);
   if (LEAGUES[k].ko) { // a club from below the leagues shown: its cup ties only
     const t = D[k].teams[i];
     return `<div class="vs" style="grid-template-columns:auto 1fr;text-align:left;padding:14px 18px">${crest(t, 'lg')}<div><div style="font-size:19px;font-weight:700">${esc(t.n)}</div><div class="small muted">Elo ${t.elo} · from a league not shown here</div></div></div>
@@ -1357,7 +1389,8 @@ function clubBody(k, i, page = false) {
   }
   const L = D[k], t = L.teams[i], rules = LEAGUES[k], ms = matchesOf(k), st = standings(L, ms, rules).rows[i], R = SIM[k]?.sim ? SIM[k] : null, fav = favIds();
   const b = L.base, avg = (b[0] + b[1]) / 2;
-  let html = `<div class="vs" style="grid-template-columns:auto 1fr auto;text-align:left;padding:14px 18px">${crest(t, 'lg')}<div><div style="font-size:19px;font-weight:700">${esc(t.n)}</div><div class="small muted">${LEAGUES[k].name} · ${ord(st.pos)}${rules.groups ? ' in the ' + esc(st.group.replace(/ern$/, '')) : ''} · ${st.pts} pts ${tagHtml(clinchTag(rules, R, i))}</div></div><button class="star ${fav.has(t.id) ? 'on' : ''}" data-star="${t.id}" aria-label="Follow">${fav.has(t.id) ? '★' : '☆'}</button></div>`;
+  const sub = clubSub();
+  let html = teamHead(t, `${LEAGUES[k].name} · ${ord(st.pos)}${rules.groups ? ' in the ' + esc(st.group.replace(/ern$/, '')) : ''} · ${st.pts} pts ${tagHtml(clinchTag(rules, R, i))}`, page, sub);
   const stats = `<div class="block"><h4>Strength</h4><div class="kv">${strengthRows(t, avg)}
     ${TRAITS[t.id] ? `<div>Affinity</div><div>${Math.round(affOf(t.id))}</div><div></div><div class="muted small">of 100${favIds().has(t.id) ? ', traits only' : ''}</div>` : ''}
     <div>Form</div><div style="grid-column:span 3;text-align:right;padding-right:18px">${(st.form || []).slice(-5).join(' ') || '–'}</div></div></div>`;
@@ -1372,9 +1405,7 @@ function clubBody(k, i, page = false) {
     const pp = k2 === k ? [chip(`pts (${T.ptsRange[0]}–${T.ptsRange[1]})`, Math.round(T.pts))] : [];
     return `<div class="comp-ch"><div class="small muted">${esc(r2.name)}</div><div class="zcs">${[...zs, ...rs, ...pp].join('')}</div></div>`;
   }).join('');
-  const sub = clubSub();
-  html += subTabs(sub);
-  if (sub === 'overview') return html + stakesBlock(t.id) + (chances ? `<div class="block"><h4>Chances</h4>${chances}</div>` : '') + nextLast(t.id, k);
+  if (sub === 'overview') return html + nextBlock(t.id, k) + stakesBlock(t.id) + seasonStrip(t, k) + (chances ? `<div class="block"><h4>Chances</h4>${chances}</div>` : '');
   if (sub === 'matches') return html + scheduleOf(t.id, k);
   if (sub === 'table') {
     html += comps.map(([k2, j]) => miniTable(k2, j)).join('');
@@ -1461,7 +1492,7 @@ function parseHash() {
   const p = location.hash.replace(/^#\/?/, '').split('/');
   const tab = ['today', 'league', 'clubs', 'explore'].includes(p[0]) ? p[0] : 'today';
   if (tab === 'clubs') route.club = p[1] || null;
-  if (tab === 'league') { if (LEAGUES[p[1]] && !LEAGUES[p[1]].ko || p[1] === 'cups' || p[1] === 'intl') { route.lg = p[1]; route.lgAuto = false; } if (['matches', 'table', 'odds', 'scenarios', 'elo', 'affinity', 'bracket'].includes(p[2])) route.sub = p[2]; if (route.lg) localSet('lg', route.lg); localSet('sub', route.sub); }
+  if (tab === 'league') { if (LEAGUES[p[1]] && !LEAGUES[p[1]].ko || p[1] === 'cups' || p[1] === 'intl') { route.lg = p[1]; route.lgAuto = false; } if (['matches', 'table', 'odds', 'scenarios', 'elo', 'affinity', 'bracket'].includes(p[2])) route.sub = p[2] === 'odds' ? 'table' : p[2]; if (route.lg) localSet('lg', route.lg); localSet('sub', route.sub); }
   route.tab = tab;
 }
 function chrome() {
@@ -1493,7 +1524,7 @@ function chrome() {
     }
     const hasBracket = !!BRACKET[LEAGUES[route.lg]?.playoffs?.type];
     if (route.sub === 'bracket' && !hasBracket) route.sub = 'table';
-    morph(seg, [['matches', 'Matches'], ['table', 'Table'], ...(hasBracket ? [['bracket', 'Bracket']] : []), ['odds', 'Race'], ['scenarios', 'Scenarios'], ['elo', 'Elo'], ['affinity', 'Affinity']].map(([s, n]) => `<a href="#/league/${route.lg}/${s}" class="${route.sub === s ? 'on' : ''}">${n}</a>`).join(''));
+    morph(seg, [['matches', 'Matches'], ['table', 'Table'], ...(hasBracket ? [['bracket', 'Bracket']] : []), ['scenarios', 'Scenarios'], ['elo', 'Elo'], ['affinity', 'Affinity']].map(([s, n]) => `<a href="#/league/${route.lg}/${s}" class="${route.sub === s ? 'on' : ''}">${n}</a>`).join(''));
     // keep the selected tab in view (the row scrolls sideways on a phone)
     const so = seg.querySelector('a.on');
     if (so && seg.dataset.at !== route.lg + route.sub) { seg.dataset.at = route.lg + route.sub; reveal(seg, so); }
@@ -1518,7 +1549,7 @@ function render() {
 
 // ------------------------------------------------------------------ events
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-csub],[data-jump],[data-tday],[data-more],[data-plg],[data-pquiz],[data-player],[data-ctab],[data-plist],[data-quiz],[data-match],[data-club],[data-tmode],[data-week],[data-rlg],[data-star],[data-act]');
+  const t = e.target.closest('[data-csub],[data-jump],[data-tday],[data-more],[data-plg],[data-pquiz],[data-player],[data-ctab],[data-plist],[data-quiz],[data-match],[data-club],[data-tmode],[data-tchance],[data-week],[data-rlg],[data-star],[data-act]');
   if (!t) return;
   if (t.dataset.quiz) {
     const q = t.dataset.quiz;
@@ -1548,6 +1579,7 @@ document.addEventListener('click', e => {
   if (t.dataset.match) { const [k, id] = t.dataset.match.split(':'); matchSheet(k, id); return; }
   if (t.dataset.club) { const [k, i] = t.dataset.club.split(':'); clubSheet(k, +i); return; }
   if (t.dataset.tmode) { ui.tableMode = t.dataset.tmode; render(); return; }
+  if (t.dataset.tchance) { const [k, c] = t.dataset.tchance.split(':'); ui.tchance[k] = c; render(); return; }
   if (t.dataset.week) { const d = +t.dataset.week; if (d === 0) delete ui.week[route.lg]; else ui.week[route.lg] = (ui.week[route.lg] ?? 0) + d; render(); return; }
   if (t.dataset.rlg) { ui.ratingsLg = t.dataset.rlg; render(); return; }
   if (t.dataset.star) {
