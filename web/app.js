@@ -1101,6 +1101,8 @@ function viewExplore() {
 // An Elo table (Explore > Ratings, and each league's Elo tab): rows [k, i, team], best first, with the 30-day change in
 // Elo points and in places on this list (rating 30 days ago, e30, from the sync; a club with no rating then counts at
 // today's). mixed: several leagues on one scale (a League column instead of Goals ±).
+// a table row of one of your teams in its kit colours: [class, style attribute]
+const kitRow = t => { const kit = favIds().has(t.id) && KIT[t.n]; return kit ? [' kit', ` style="--kit:${kit[0]};--ink:${kit[1]}"`, true] : ['', '', dark()]; };
 function eloTable(rows, mixed, max = rows.length) {
   const fav = favIds();
   // expected goal difference a match against an average side in the club's league (from the attack/defence fit)
@@ -1111,7 +1113,7 @@ function eloTable(rows, mixed, max = rows.length) {
     const dp = t.e30 == null ? 0 : t.elo - t.e30, dr = rank30.get(t.id) - n;
     return `<td class="d30"><span class="${dp > 0 ? 'up' : dp < 0 ? 'down' : 'faint'}">${dp > 0 ? '+' : dp < 0 ? '−' : ''}${Math.abs(dp)}</span>${dr ? `<span class="move ${dr > 0 ? 'up' : 'down'}">${dr > 0 ? '▲' : '▼'}${Math.abs(dr)}</span>` : '<span class="move faint">–</span>'}</td>`;
   };
-  return `<div class="card"><table><tr><th>#</th><th class="club">Club</th><th>Elo</th><th>30 days</th><th${mixed ? '' : ' class="wide"'}>${mixed ? 'League' : 'Goals ±'}</th></tr>${rows.slice(0, max).map(([k, i, t], n) => `<tr class="click${fav.has(t.id) ? ' me' : ''}" data-club="${k}:${i}"><td class="pos">${n + 1}</td><td class="club"><div class="cl">${crest(t)}<span>${esc(t.s)}</span></div></td><td class="pts">${t.elo}</td>${d30(t, n)}<td class="muted${mixed ? '' : ' wide'}">${mixed ? LEAGUES[k].tag : fmtSigned(strength(k, t))}</td></tr>`).join('')}</table></div>`;
+  return `<div class="card"><table><tr><th>#</th><th class="club">Club</th><th>Elo</th><th>30 days</th><th${mixed ? '' : ' class="wide"'}>${mixed ? 'League' : 'Goals ±'}</th></tr>${rows.slice(0, max).map(([k, i, t], n) => { const kr = kitRow(t); return `<tr class="click${fav.has(t.id) ? ' me' : ''}${kr[0]}"${kr[1]} data-club="${k}:${i}"><td class="pos">${n + 1}</td><td class="club"><div class="cl">${crest(t, '', kr[2])}<span>${esc(t.s)}</span></div></td><td class="pts">${t.elo}</td>${d30(t, n)}<td class="muted${mixed ? '' : ' wide'}">${mixed ? LEAGUES[k].tag : fmtSigned(strength(k, t))}</td></tr>`; }).join('')}</table></div>`;
 }
 // A league's Elo tab: its clubs on their scale (Europe, MLS and Liga MX share theirs), best first
 function viewLeagueElo(k) {
@@ -1129,10 +1131,11 @@ function affinityExplore(fav) {
   const fam = AF.FAMILIAR.filter(f => beta[f] < -0.2).sort((x, y) => beta[x] - beta[y]).map(f => AF.LABEL[f]);
   const bar = f => weightBar(AF.LABEL[f], beta[f], mx);
   html += `<div class="section"><h2>Affinity</h2><span class="aside">${AFn.n ? `learned from ${AFn.n} of your picks` : 'no picks yet'}</span></div>
-    <div class="card"><div class="pad"><div class="small muted" style="margin-bottom:6px">Pulls you toward a club</div>${pull.map(bar).join('')}
-      <div class="small muted" style="margin:12px 0 6px">Pushes you away</div>${push.map(bar).join('')}
+    <div class="card"><div class="pad">${pull.length ? `<div class="small muted" style="margin-bottom:6px">Pulls you toward a club</div>${pull.map(bar).join('')}` : ''}
+      ${push.length ? `<div class="small muted" style="margin:12px 0 6px">Pushes you away</div>${push.map(bar).join('')}` : ''}
+      ${pull.length || push.length ? '' : '<p class="small muted" style="margin:0">Every club starts at 50. Pick between two clubs a few times and the scores start to follow your taste.</p>'}
       <p class="tiny faint" style="margin:12px 0 0">Set aside: success and fame (contender ${fmtSigned(beta.contender)}, big club ${fmtSigned(beta.fame)} in your picks) and how well you know a league${fam.length ? ` (Premier League most; ${esc(fam.join(', '))} less)` : ''}. The model measures how much they sway your picks and takes that out, so a club neither gains nor loses Affinity for winning or being famous.</p></div>
-      <div class="btns" style="padding:0 16px 14px"><button class="btn primary" data-act="quiz">${AFn.n ? 'Answer more' : 'Tune it to you'} · which would you rather support?</button></div></div>`;
+      <div class="btns" style="padding:0 16px 14px"><button class="btn primary" data-act="quiz">${AFn.n ? 'Answer more: which' : 'Which'} would you rather support?</button></div></div>`;
   const aff = [], seen3 = new Set(), mine = [];
   for (const k of HOME_ORDER) D[k]?.teams.forEach((t, i) => {
     if (seen3.has(t.id) || !TRAITS[t.id]) return; seen3.add(t.id);
@@ -1140,7 +1143,8 @@ function affinityExplore(fav) {
   });
   aff.sort((a, b) => b[3] - a[3]);
   const row = ([k, i, t, v], n) => { const why = (fav.has(t.id) ? 'your club · traits only · ' : '') + whyLine(t.id);
-    return `<tr class="click${fav.has(t.id) ? ' me' : ''}" data-club="${k}:${i}"><td class="pos">${n + 1}</td><td class="club"><div class="cl">${crest(t)}<span>${esc(t.n)} <span class="faint tiny">${LEAGUES[k].tag}</span><br><span class="muted tiny">${esc(why)}</span></span></div></td><td class="pts">${Math.round(v)}</td></tr>`; };
+    const kr = kitRow(t);
+    return `<tr class="click${fav.has(t.id) ? ' me' : ''}${kr[0]}"${kr[1]} data-club="${k}:${i}"><td class="pos">${n + 1}</td><td class="club"><div class="cl">${crest(t, '', kr[2])}<span>${esc(t.n)} <span class="faint tiny">${LEAGUES[k].tag}</span><br><span class="muted tiny">${esc(why)}</span></span></div></td><td class="pts">${Math.round(v)}</td></tr>`; };
   // the top 30, and your clubs wherever they rank
   const shown = aff.map((r, n) => [r, n]).filter(([r, n]) => n < 30 || fav.has(r[2].id));
   html += `<div class="card" style="margin-top:10px"><table><tr><th>#</th><th class="club">Club</th><th>Affinity</th></tr>${shown.map(([r, n], j) => (j && n !== shown[j - 1][1] + 1 ? '<tr><td colspan="3" class="faint tiny" style="text-align:center">…</td></tr>' : '') + row(r, n)).join('')}</table></div>
@@ -1184,8 +1188,11 @@ function matchSheet(k, id) {
   const H = L.teams[m.h], A = L.teams[m.a], played = isPlayed(m), live = m.st === 'live';
   const when = new Date(m.t).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   let mid = played || live ? `${m.hs}–${m.as}<small>${live ? esc(liveLabel(m)) : m.st === 'pen' ? `Pens ${m.so?.join('–') || ''}` : 'Full time'}</small>` : `${fmtTime(m.t)}<small>${dayLabel(dayKey(m.t))}</small>`;
-  let html = `<div class="head"><div class="small muted">${LEAGUES[k].name}${m.stage ? ' · ' + esc(m.stage.replace(/-+/g, ' ')) : ''} · ${when}${m.tv ? ' · ' + esc(m.tv) : ''}</div></div>
-    <div class="vs"><button class="side" data-club="${k}:${m.h}">${crest(H, 'lg')}${esc(H.s)}</button><div class="mid">${mid}</div><button class="side" data-club="${k}:${m.a}">${crest(A, 'lg')}${esc(A.s)}</button></div>`;
+  // one of your teams playing: the head in its kit colours (a black kit's bar takes its edge colour)
+  const fav = favIds(), mine = fav.has(H.id) ? H : fav.has(A.id) ? A : null, kit = mine && KIT[mine.n], kd = kit ? true : dark();
+  const top = `<div class="head"><div class="small muted">${LEAGUES[k].name}${m.stage ? ' · ' + esc(m.stage.replace(/-+/g, ' ')) : ''} · ${when}${m.tv ? ' · ' + esc(m.tv) : ''}</div></div>
+    <div class="vs"><button class="side" data-club="${k}:${m.h}">${crest(H, 'lg', kd)}${esc(H.s)}</button><div class="mid">${mid}</div><button class="side" data-club="${k}:${m.a}">${crest(A, 'lg', kd)}${esc(A.s)}</button></div>`;
+  let html = kit ? `<div class="sheet-kit" style="--kit:${kit[0]};--ink:${kit[1]};--edge:${kit[2] || kit[0]}">${top}</div>` : top;
   // rooting guide (neutral matches only)
   const pf = pullFor(k, m);
   if (pf) html += pf.none ? `<p class="note" style="margin:0 18px 10px;text-align:center">No strong pull: Affinity ${Math.round(pf.ah)} v ${Math.round(pf.aa)}</p>`
@@ -1194,7 +1201,7 @@ function matchSheet(k, id) {
   const p = m.lh ? probsFor(L, m) : m.pk ? { H: m.pk.pH, D: m.pk.pD, A: m.pk.pA } : null;
   if (p) {
     html += `<div class="block"><h4>${played ? 'Before kickoff' : live ? 'From here' : 'Chances'}</h4>
-      <div class="tri"><i class="h" style="width:${p.H * 100}%"></i><i class="d" style="width:${p.D * 100}%"></i><i class="a" style="width:${p.A * 100}%"></i></div>
+      <div class="tri"${kit ? ` style="--mine:${kit[0] === '#000' ? kit[2] : kit[0]}"` : ''}><i class="h${mine === H ? ' mine' : ''}" style="width:${p.H * 100}%"></i><i class="d" style="width:${p.D * 100}%"></i><i class="a${mine === A ? ' mine' : ''}" style="width:${p.A * 100}%"></i></div>
       <div class="tri-labels"><span><b>${pctTxt(p.H)}</b> ${esc(H.a)}</span><span><b>${pctTxt(p.D)}</b> Draw</span><span><b>${pctTxt(p.A)}</b> ${esc(A.a)}</span></div>`;
     const thr = throughOf(k, m);
     const ser = seriesOf(k, m);
@@ -1215,8 +1222,10 @@ function matchSheet(k, id) {
   // what's at stake
   const fi = fixInfo(k, m.id);
   if (fi?.swings?.length) {
-    html += `<div class="block"><h4>What's at stake</h4><div class="kv"><div class="hd"></div><div class="hd">Win</div><div class="hd">Draw</div><div class="hd">Loss</div>
-      ${fi.swings.map(s => { const x = stakeLine(k, m, s); return `<div>${esc(x.team.s)} · ${esc(x.zone)}</div><div>${pctTxt(x.win)}</div><div class="muted">${x.draw == null ? '–' : pctTxt(x.draw)}</div><div class="muted">${pctTxt(x.loss)}</div>`; }).join('')}</div></div>`;
+    // one group per side (home first), its zones under its name; win / draw / loss from that side's point of view
+    const lines = fi.swings.map(s => stakeLine(k, m, s));
+    html += `<div class="block"><h4>What's at stake</h4>${[H, A].filter(t => lines.some(x => x.team === t)).map((t, n) => `<div class="kv-team">${crest(t)}<span>${esc(t.s)}</span></div>
+      <div class="kv">${n ? '' : '<div class="hd"></div><div class="hd">Win</div><div class="hd">Draw</div><div class="hd">Loss</div>'}${lines.filter(x => x.team === t).map(x => `<div>${esc(x.zone)}</div><div>${pctTxt(x.win)}</div><div class="muted">${x.draw == null ? '–' : pctTxt(x.draw)}</div><div class="muted">${pctTxt(x.loss)}</div>`).join('')}</div>`).join('')}</div>`;
   }
   // Elo: each side's rating going in and what the result did to it (published by the sync, el = [home, away, home change])
   const el = played && m.el, dl = x => `<span class="${x > 0 ? 'eup' : x < 0 ? 'edown' : 'faint'}">${x > 0 ? '+' : x < 0 ? '−' : '±'}${Math.abs(x)}</span>`;
@@ -1234,9 +1243,10 @@ function viewPlayers() {
   const mx = Math.max(...[...pull, ...push].map(f => Math.abs(beta[f])), 0.01);
   const bar = f => weightBar(PL.PLABEL[f], beta[f], mx);
   let html = `<div class="section"><h2>Player Affinity</h2><span class="aside">${P.n ? `learned from ${P.n} of your picks` : 'no picks yet'}</span></div>
-    <div class="card"><div class="pad"><div class="small muted" style="margin-bottom:6px">Pulls you toward a player</div>${pull.map(bar).join('')}
-      <div class="small muted" style="margin:12px 0 6px">Pushes you away</div>${push.map(bar).join('')}</div>
-      <div class="btns" style="padding:0 16px 14px"><button class="btn primary" data-act="pquiz">${P.n ? 'Answer more' : 'Tune it to you'} · who would you rather your son look up to?</button></div></div>`;
+    <div class="card"><div class="pad">${pull.length ? `<div class="small muted" style="margin-bottom:6px">Pulls you toward a player</div>${pull.map(bar).join('')}` : ''}
+      ${push.length ? `<div class="small muted" style="margin:12px 0 6px">Pushes you away</div>${push.map(bar).join('')}` : ''}
+      ${pull.length || push.length ? '' : '<p class="small muted" style="margin:0">Every player starts at 50. Pick between two players a few times and the scores start to follow your taste.</p>'}</div>
+      <div class="btns" style="padding:0 16px 14px"><button class="btn primary" data-act="pquiz">${P.n ? 'Answer more: who' : 'Who'} would you rather your son look up to?</button></div></div>`;
   const lists = { ma: ['Men, active', p => p.g === 'M' && p.act], mt: ['Men, all-time', p => p.g === 'M'], wt: ['Women', p => p.g === 'W'] };
   const sel = lists[ui.plist] ? ui.plist : 'ma';
   html += `<nav class="chips" style="padding:14px 0 10px">${Object.entries(lists).map(([k, [n]]) => `<button class="chip ${sel === k ? 'on' : ''}" data-plist="${k}">${n}</button>`).join('')}</nav>`;

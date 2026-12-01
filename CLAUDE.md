@@ -117,7 +117,9 @@ The match sheet shows the swings as "What's at stake".
   Sentence-case labels, words-only tab bar. Leagues table: one chance column, zones as labelled dashed lines, his club's
   row in its kit colours. Club page (Clubs tab): kit-colour head with the tabs on it (app.js teamHead); Overview = the next
   match big (nextBlock), what's at stake, the season strip (seasonStrip: last ten league results, next five as bars of
-  the chance to win), chances. Still numbers first, less on screen beats more.
+  the chance to win), chances. Explore's Ratings and Affinity lists put his teams' rows in kit colours (app.js kitRow). Match
+  sheet: with one of his teams playing, the head is in its kit colours and its share of the chances bar too; What's at
+  stake is grouped by side. Still numbers first, less on screen beats more.
 - Crests: ESPN has a few on white squares (Sacramento Republic, Phoenix, San Antonio); scripts/logos.py clears them. Check new clubs.
 - Clinched/eliminated must be proven, never inferred from simulations (simulations may only rule a proof out).
 - Kevin started following closely with the 2026 World Cup; don't judge clubs or players by whether he's heard of them.

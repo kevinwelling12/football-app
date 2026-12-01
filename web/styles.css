@@ -377,3 +377,12 @@ tr.kit + tr td { border-top-color: transparent; }
 .key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; padding: 0 18px; font-size: 12px; color: var(--faint); }
 .key span { display: inline-flex; align-items: center; gap: 5px; }
 .last-row { display: block; margin: 10px 18px 2px; font-size: 13.5px; color: var(--muted); text-align: left; }
+
+/* Explore and the match sheet (Kit room) */
+tr.kit .muted, tr.kit .faint, tr.kit td.d30 span, tr.kit .move { color: color-mix(in srgb, var(--ink) 82%, transparent); }
+.sheet-kit { background: var(--kit); color: var(--ink); box-shadow: inset 5px 0 0 var(--edge); margin: 4px 0 6px; padding-bottom: 6px; }
+.sheet-kit .muted, .sheet-kit .vs .mid small { color: inherit; opacity: .85; }
+.sheet-kit .head { padding-top: 14px; }
+.tri .mine { background: var(--mine); opacity: 1; }
+.kv-team { display: flex; align-items: center; gap: 8px; padding: 12px 18px 6px; font-weight: 700; font-size: 14.5px; }
+.kv-team .crest { width: 20px; height: 20px; }
