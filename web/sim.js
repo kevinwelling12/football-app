@@ -17,6 +17,8 @@ export function prepare(L, entries = {}, live = {}) {
 }
 
 export const regular = matches => matches.filter(m => !m.stage);
+// who won a played match (a shootout decides a level one), or null for a draw or a match not played
+export const matchWinner = m => (!isPlayed(m) ? null : m.so ? (m.so[0] > m.so[1] ? m.h : m.a) : m.hs > m.as ? m.h : m.hs < m.as ? m.a : null);
 
 // ---------------------------------------------------------------- tables
 export function blankRow(i) { return { i, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, gd: 0, pts: 0, awayGf: 0, cp: 0, cpts: 0, form: [] }; }
@@ -132,12 +134,12 @@ export function decidedWinner(L, matches, x, y) {
   const last = ms[ms.length - 1];
   if (last.series) {
     let wx = 0, wy = 0;
-    for (const m of ms) { const w = m.so ? (m.so[0] > m.so[1] ? m.h : m.a) : m.hs > m.as ? m.h : m.hs < m.as ? m.a : null; if (w === x) wx++; else if (w === y) wy++; }
+    for (const m of ms) { const w = matchWinner(m); if (w === x) wx++; else if (w === y) wy++; }
     return wx >= 2 ? x : wy >= 2 ? y : null;
   }
   if (last.leg === 1) return null;
   let gx = 0, gy = 0; for (const m of ms) { if (m.h === x) { gx += m.hs; gy += m.as; } else { gx += m.as; gy += m.hs; } }
-  if (last.so) return (last.h === x) === (last.so[0] > last.so[1]) ? x : y;
+  if (last.so) return matchWinner(last) === x ? x : y;
   return gx > gy ? x : gy > gx ? y : null;
 }
 

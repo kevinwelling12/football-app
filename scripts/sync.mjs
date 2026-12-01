@@ -141,7 +141,6 @@ async function publish() {
         return { id, n: t.n, s: t.s, a: t.a, c: t.c, logo: t.logo, g: g[id] || '', elo: Math.round(elo.R[id] ?? 1500), ...(R30[id] != null ? { e30: Math.round(R30[id]) } : {}), A: +A.toFixed(4), D: +D.toFixed(4), espnRank: rank[id] };
       });
       if (noTraits.length && !ko && !intl) report.push(`${k}: no Affinity traits for ${noTraits.length} club(s), research them and add them to data/affinity/traits.json: ${noTraits.join(', ')}`);
-      const lg = { ...data.matches.find(m => m.lg === k) }.lg || k;
       const bk = LEAGUES[k].base || k, base = (fit.base[bk] || [1.5, 1.2]).map(x => +x.toFixed(4));
       const Pm = { rho, drawK, mktW };
       // walk-forward predictions for played matches that have none yet (first run of a season)
@@ -187,7 +186,6 @@ async function publish() {
   }
   fs.writeFileSync('web/data/index.json', JSON.stringify(index));
   fs.writeFileSync('web/data/traits.json', JSON.stringify(pubTraits));
-  fs.copyFileSync('data/affinity/rivals.json', 'web/data/rivals.json');
   fs.copyFileSync('data/affinity/players.json', 'web/data/players.json');
 }
 

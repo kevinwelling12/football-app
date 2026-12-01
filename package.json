@@ -6,7 +6,6 @@
   "scripts": {
     "backfill": "node scripts/backfill.mjs",
     "sync": "node scripts/sync.mjs",
-    "rate": "node scripts/rate.mjs",
     "backtest": "node scripts/backtest.mjs",
     "serve": "node scripts/serve.mjs",
     "test": "node --test test/model.test.mjs"

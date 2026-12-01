@@ -1,6 +1,6 @@
 // Football: page shell, data, live scores, views. Views are plain template strings rendered into #view.
 import { LEAGUES, ORDER, MAIN, FAVORITES, FAV_NATIONS, CUPS, INTL, ALL } from './leagues.js';
-import { prepare, standings, isPlayed, regular, simulate, decidedWinner } from './sim.js';
+import { prepare, standings, isPlayed, regular, simulate, decidedWinner, matchWinner } from './sim.js';
 import { matchGrid, outcomes, liveGrid, marketProbs, grid as dcGrid, advance, W } from './engine.js';
 import { statuses, scenarios as scenFor, describe } from './clinch.js';
 import { parseEvent } from './espn.js';
@@ -10,7 +10,7 @@ import * as PL from './players.js';
 
 const $ = s => document.querySelector(s);
 const D = {}, SIM = {}, LIVE = {};
-let TRAITS = {}, RIVALS = {}, AFF = null, PLAYERS = {}, PAFF = null;
+let TRAITS = {}, AFF = null, PLAYERS = {}, PAFF = null;
 const SIMS = 10000;
 let route = { tab: 'today', lg: localGet('lg'), sub: localGet('sub') || 'table', club: null };
 const ui = { qlg: localGet('qlg') || '', pqlg: localGet('pqlg') || '', tableMode: 'now', ratingsLg: 'eur', week: {}, more: {}, tday: null };
@@ -55,14 +55,26 @@ function crest(t, cls = '') {
   // a failed load (a long list asks for many at once) is tried once more, then ESPN's copy (national teams: the flag
   // ESPN files under countries/), then hidden
   const v = dark() ? '-d' : '', own = `logos/${t.id}${v}.png`;
-  const espn = t.nat && t.logo ? t.logo : `https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/${dark() ? '500-dark' : '500'}/${t.id}.png&w=80&h=80`;
-  return `<img class="crest ${cls}" src="${own}" data-own="${own}" alt="" loading="lazy" decoding="async" onerror="const d=this.dataset;if(!d.r){d.r=1;setTimeout(()=>{this.src='${own}?r=1'},1200)}else if(!d.f){d.f=1;this.src='${espn}'}else this.style.visibility='hidden'">`;
+  // both URLs sit in escaped attributes, never inside the handler's code; a logo URL is only taken from ESPN's CDN
+  const espn = t.nat && /^https:\/\/a\.espncdn\.com\/[\w/.-]+$/.test(t.logo || '') ? t.logo : `https://a.espncdn.com/combiner/i?img=/i/teamlogos/soccer/${dark() ? '500-dark' : '500'}/${encodeURIComponent(t.id)}.png&w=80&h=80`;
+  return `<img class="crest ${cls}" src="${esc(own)}" data-own="${esc(own)}" data-espn="${esc(espn)}" alt="" loading="lazy" decoding="async" onerror="const d=this.dataset;if(!d.r){d.r=1;setTimeout(()=>{this.src=d.own+'?r=1'},1200)}else if(!d.f){d.f=1;this.src=d.espn}else this.style.visibility='hidden'">`;
 }
+// shared pieces of the views
+const liveLabel = (m, none = 'Live') => m.clock || (m.min ? m.min + "'" : none);
+const strengthRows = (t, avg) => `<div>Elo</div><div>${t.elo}</div><div></div><div></div>
+    <div>Attack</div><div>${(avg * t.A).toFixed(2)}</div><div></div><div class="muted small">goals / match</div>
+    <div>Defence</div><div>${(avg * t.D).toFixed(2)}</div><div></div><div class="muted small">conceded</div>`;
+// one Affinity weight as a bar: green pulls toward, red pushes away, length against the largest (mx)
+const weightBar = (label, b, mx) => `<div style="display:grid;grid-template-columns:1fr 90px;align-items:center;gap:10px;margin:5px 0"><span class="small">${label}</span><span style="height:6px;border-radius:3px;background:var(--card2)"><i style="display:block;height:100%;width:${Math.round(Math.abs(b) / mx * 100)}%;border-radius:3px;background:${b > 0 ? 'var(--good)' : 'var(--bad)'}"></i></span></div>`;
+// league chips in the club and player quizzes
+const QLG = [['', 'All'], ['epl', 'Premier League'], ['bl', 'Bundesliga'], ['mls', 'MLS'], ['nwsl', 'NWSL'], ['usl', 'USL']];
 const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const fmtTime = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).replace(':00', '').replace(' ', ' ');
 const dayKey = t => new Date(t).toLocaleDateString('en-CA', { timeZone: tz });
+// a calendar day n days from 'YYYY-MM-DD' (Date.now() ± 24 h is a day off around clock changes)
+const shiftDay = (key, n) => { const d = new Date(key + 'T12:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 function dayLabel(key) {
-  const today = dayKey(Date.now()), tmw = dayKey(Date.now() + 864e5), yest = dayKey(Date.now() - 864e5);
+  const today = dayKey(Date.now()), tmw = shiftDay(today, 1), yest = shiftDay(today, -1);
   if (key === today) return 'Today'; if (key === tmw) return 'Tomorrow'; if (key === yest) return 'Yesterday';
   return new Date(key + 'T12:00').toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
 }
@@ -102,7 +114,7 @@ const matchesOf = k => dropDecided(prepare(D[k], entriesFor(k), LIVE[k] || {}));
 function dropDecided(ms) {
   const wins = new Map(), key = m => [m.h, m.a].sort().join('-');
   for (const m of ms) if (m.series && isPlayed(m)) {
-    const w = m.so ? (m.so[0] > m.so[1] ? m.h : m.a) : m.hs > m.as ? m.h : m.hs < m.as ? m.a : null; if (w == null) continue;
+    const w = matchWinner(m); if (w == null) continue;
     const c = wins.get(key(m)) || {}; c[w] = (c[w] || 0) + 1; wins.set(key(m), c);
   }
   if (!wins.size) return ms;
@@ -111,7 +123,6 @@ function dropDecided(ms) {
 
 async function loadData() {
   fetch('data/traits.json', { cache: 'no-cache' }).then(r => r.json()).then(t => { TRAITS = t; render(); }).catch(() => {});
-  fetch('data/rivals.json', { cache: 'no-cache' }).then(r => r.json()).then(t => { RIVALS = t; AFF = null; render(); }).catch(() => {});
   fetch('data/players.json', { cache: 'no-cache' }).then(r => r.json()).then(t => { PLAYERS = t; PAFF = null; render(); }).catch(() => {});
   // one league failing (network, bad JSON) must not stop the others or live polling
   await Promise.all(ALL.map(async k => { try {
@@ -247,28 +258,25 @@ function cityOf() { const n = Object.keys(TRAITS).length; if (!CITY || CITY_N !=
 function affinity() {
   // picks with his clubs count too (2026-11-07): with no per-club adjustment they only teach traits and cities
   const favs = favIds(), picks = affPicks();
-  const key = JSON.stringify([[...favs].sort(), affSince(), store.get().settings?.affKnown || {}, picks.length, picks.reduce((m, p) => Math.max(m, p.t || 0), 0), Object.keys(TRAITS).length, Object.keys(RIVALS).length]);
+  const key = JSON.stringify([[...favs].sort(), affSince(), store.get().settings?.affKnown || {}, picks.length, picks.reduce((m, p) => Math.max(m, p.t || 0), 0), Object.keys(TRAITS).length]);
   if (AFF?.key === key) return AFF;
   const league = {}; for (const k of HOME_ORDER) for (const t of D[k]?.teams || []) league[t.id] ??= k;
-  // no rivalry factor (Kevin, 2026-11-07: "I don't like having a rivalry factor"); the Sounders' own adjustment carries it
-  const rivals = new Set();
+  // no rivalry factor (Kevin, 2026-11-07: "I don't like having a rivalry factor")
   // each club's standing in its league by Elo (1 = top), for picking clubs Kevin is likely to know
   const standing = {};
   for (const k of HOME_ORDER) { const ts = [...(D[k]?.teams || [])].sort((a, b) => (b.elo || 0) - (a.elo || 0)); ts.forEach((t, i) => (standing[t.id] ??= 1 - i / Math.max(1, ts.length - 1))); }
-  const ctx = { league, rivals, love: new Set(), city: cityOf(), standing, known: store.get().settings?.affKnown || {} }, model = AF.fit(TRAITS, ctx, picks);
+  const ctx = { league, city: cityOf(), standing, known: store.get().settings?.affKnown || {} }, model = AF.fit(TRAITS, ctx, picks);
   return (AFF = { key, ctx, model, n: model.n });
 }
 // every club is scored, Kevin's too (2026-11-06): his are never in the picks, so theirs comes from traits alone
 const affOf = id => (TRAITS[id] ? affinity().model.affinity(id) : null);
 const reasonsOf = id => (TRAITS[id] ? affinity().model.reasons(id) : { good: [], bad: [] });
 const lc = t => AF.LABEL[t][0].toLowerCase() + AF.LABEL[t].slice(1);
-// whose rival a club is ("Liverpool's rival")
-const rivalOf = id => Object.entries(RIVALS).filter(([k, v]) => k !== '_note' && v.rivals?.[id]).map(([, v]) => v.club.replace(/ FC$/, ''));
-const shortText = (id, f) => (f === 'city' ? 'a city your picks don\'t like' : f[0] === '+' ? lc(f.slice(1)) : f === 'rival' ? `${rivalOf(id).join(' and ') || 'your club'}'s rival` : AF.SHORT[f]);
+const shortText = (id, f) => (f === 'city' ? 'a city your picks don\'t like' : f[0] === '+' ? lc(f.slice(1)) : AF.SHORT[f]);
 // One line of reasons: strengths, what your picks say beyond the traits, then the biggest thing against it
 function whyLine(id) {
-  const r = reasonsOf(id), adj = affinity().model.u[id] || 0, parts = r.good.slice(0, Math.abs(adj) > 0.3 ? 1 : 2).map(lc);
-  if (adj > 0.3) parts.push('you often pick them'); else if (adj < -0.3) parts.push('you rarely pick them');
+  // no per-club adjustment since 2026-11-07 (affinity.js items: false): traits and the city only
+  const r = reasonsOf(id), parts = r.good.slice(0, 2).map(lc);
   const cadj = affinity().model.cityAdj(id);
   if (cadj > 0.3 && parts.length < 3) parts.push('a city your picks like');
   const bad = cadj < -0.3 && !r.bad.length ? 'city' : r.bad[0];
@@ -321,7 +329,7 @@ function matchRow(k, m, { showLeague = false, withDay = false } = {}) {
   const L = D[k], H = L.teams[m.h], A = L.teams[m.a], fav = favIds();
   const played = isPlayed(m), live = m.st === 'live';
   let time;
-  if (live) time = `<span class="live">${esc(m.clock || (m.min ? m.min + "'" : 'Live'))}</span>`;
+  if (live) time = `<span class="live">${esc(liveLabel(m))}</span>`;
   else if (played) time = m.st === 'pen' ? 'Pens' : m.st === 'aet' ? 'AET' : 'FT';
   else if (m.st === 'ppd') time = 'Ppd'; else if (m.st === 'canc') time = 'Canc';
   else time = fmtTime(m.t);
@@ -452,13 +460,15 @@ function champion(k) {
   if (!fin.length || fin.some(m => !isPlayed(m))) return null;
   const m = fin.at(-1); return tieWinner(k, m.h, m.a);
 }
+// the widest place that goes on (top eight, play-offs): out of it = out of the post-season
+const widestZone = rules => rules.zones.filter(z => z.tone !== 'bad' && z.tone !== 'warn').reduce((a, z) => (!a || z.to > a.to ? z : a), null);
 function postOut(k, i) {
   const rules = LEAGUES[k], R = SIM[k];
   if (!rules.playoffs) return false;
   const opps = new Set(matchesOf(k).filter(m => m.stage && isPlayed(m) && (m.h === i || m.a === i)).map(m => (m.h === i ? m.a : m.h)));
   for (const y of opps) if (tieWinner(k, i, y) === y) return true;
   if (!R?.status) return false;
-  const widest = rules.zones.filter(z => z.tone !== 'bad' && z.tone !== 'warn').reduce((a, z) => (!a || z.to > a.to ? z : a), null);
+  const widest = widestZone(rules);
   return !!widest && R.status[widest.key]?.[i] === 'out';
 }
 
@@ -500,7 +510,7 @@ function clubCard(k, i) {
   let nx = '';
   if (nm) {
     const { home, opp, gf, ga } = side(nm), m = nm.m;
-    nx = m.st === 'live' ? `<span class="live">${esc(m.clock || (m.min ? m.min + "'" : 'Live'))}</span> ${gf}–${ga} ${home ? 'vs' : 'at'} ${esc(opp.s)}${tagOf(nm)}`
+    nx = m.st === 'live' ? `<span class="live">${esc(liveLabel(m))}</span> ${gf}–${ga} ${home ? 'vs' : 'at'} ${esc(opp.s)}${tagOf(nm)}`
       : `${dayLabel(dayKey(m.t))} ${fmtTime(m.t)} · ${home ? 'vs' : 'at'} ${esc(opp.s)}${tagOf(nm)}`;
   }
   const lm = lastMatch(t.id);
@@ -536,7 +546,7 @@ function viewCups() {
     const stage = (next || last)?.stage, round = ms.filter(m => m.stage === stage);
     const mine = m => fav.has(L.teams[m.h].id) || fav.has(L.teams[m.a].id);
     round.sort((a, b) => mine(b) - mine(a) || a.t.localeCompare(b.t));
-    const won = !next && stage === 'final' && last ? (() => { const w = last.so ? (last.so[0] > last.so[1] ? last.h : last.a) : last.hs > last.as ? last.h : last.a; return `won by ${esc(L.teams[w].s)}`; })() : '';
+    const fw = !next && stage === 'final' && last ? decidedWinner(L, ms, last.h, last.a) : null, won = fw != null ? `won by ${esc(L.teams[fw].s)}` : '';
     return `${head}<span class="aside">${esc(stageName(stage))}${won ? ' · ' + won : ''}</span></div><div class="card row-gap">${round.map(m => matchRow(c, m, { withDay: true })).join('') || '<div class="empty small">None</div>'}</div>`;
   }).join('') + `<p class="note">Your clubs' ties also show on Today and on their club cards; other ties fold into "more". Chances are for 90 minutes; a tie's chance to go through is on its match sheet.</p>`;
 }
@@ -606,9 +616,7 @@ function nationBody(k, i) {
     }
     return html + (tb || `<div class="empty small">${esc(t.s)} isn't in a group phase right now.</div>`);
   }
-  return html + `<div class="block"><h4>Strength</h4><div class="kv"><div>Elo</div><div>${t.elo}</div><div></div><div></div>
-    <div>Attack</div><div>${(avg * t.A).toFixed(2)}</div><div></div><div class="muted small">goals / match</div>
-    <div>Defence</div><div>${(avg * t.D).toFixed(2)}</div><div></div><div class="muted small">conceded</div></div></div>`;
+  return html + `<div class="block"><h4>Strength</h4><div class="kv">${strengthRows(t, avg)}</div></div>`;
 }
 
 // ------------------------------------------------------------------ Bracket (USL, NWSL, MLS play-offs; UEFA knockouts)
@@ -679,7 +687,7 @@ function viewBracket(k) {
     if (live) v = `<span class="live">${ms.filter(m => isPlayed(m) || m.st === 'live').reduce((n, m) => n + goals(m), 0)}</span>`;
     else if (T.winner != null) {
       const last = ms.filter(isPlayed).at(-1);
-      v = ms.some(m => m.series) ? String(ms.filter(m => isPlayed(m) && (m.so ? (m.so[0] > m.so[1]) === (m.h === i) : (m.h === i ? m.hs > m.as : m.as > m.hs))).length)
+      v = ms.some(m => m.series) ? String(ms.filter(m => matchWinner(m) === i).length)
         : `${ms.filter(isPlayed).reduce((n, m) => n + goals(m), 0)}${last?.so ? `<small>(${last.h === i ? last.so[0] : last.so[1]})</small>` : ''}`;
     } else if (isKnown) { const p = reach(i, T.key); v = p == null ? '' : pctTxt(p); }
     else { const p = reach(i, x.key); v = p == null ? '' : `<span class="faint">${pctTxt(p)}</span>`; }
@@ -750,7 +758,7 @@ function clinchTag(rules, R, i) {
   const pl = down.find(z => z.tone === 'warn' && st(z.key) === 'in');
   if (pl) return { text: 'Play-off', tone: 'warn' };
   // out of the post-season (playoff leagues and cups): eliminated from the widest place that goes on
-  const widest = up.reduce((a, z) => (!a || z.to > a.to ? z : a), null);
+  const widest = widestZone(rules);
   if (widest && (rules.playoffs || rules.cup) && st(widest.key) === 'out') return { text: 'Out', tone: 'out' };
   if (down.length && down.every(z => st(z.key) === 'out')) return { text: 'Safe', tone: 'out' };
   return null;
@@ -785,7 +793,7 @@ function viewTable(k) {
       if (live) {
         const m = playing.get(r.i), move = before.rows[r.i].pos - r.pos;
         if (move) extra += `<span class="move ${move > 0 ? 'up' : 'down'}">${move > 0 ? '▲' : '▼'}${Math.abs(move)}</span>`;
-        if (m) extra += `<span class="live-pill">${m.h === r.i ? m.hs : m.as}–${m.h === r.i ? m.as : m.hs} ${esc(m.clock || (m.min ? m.min + "'" : ''))}</span>`;
+        if (m) extra += `<span class="live-pill">${m.h === r.i ? m.hs : m.as}–${m.h === r.i ? m.as : m.hs} ${esc(liveLabel(m, ''))}</span>`;
       }
       const name = `<td class="club"><div class="cl">${crest(t)}<span>${esc(t.s)}</span>${fav.has(t.id) ? '<span class="faint">★</span>' : ''}${live ? '' : tagHtml(clinchTag(rules, R, r.i))}${extra}</div></td>`;
       const z = `style="--z:${zoneColor(rules, pos, scope)}"`;
@@ -868,7 +876,12 @@ function featured(list, lockKey) {
   for (const x of scored) x.score = (fav ? 0.85 : 0.75) * imp(x) / mx + (fav ? 0.15 : 0.25) * x.close;
   const best = scored.sort((a, b) => b.score - a.score)[0], id = `${best.k}:${best.m.id}`;
   best.fav = fav; best.stakes = stakesOf(best.k, best.f, fav);
-  if (stored !== id) setTimeout(() => store.set(s => { (s.motw || (s.motw = {}))[lockKey] = id; }), 0);
+  // saved only near kickoff, when it is about to lock: earlier the pick moves with every simulation and odds update,
+  // and each save would rerun the simulations and write to the cloud
+  if (stored !== id && Date.parse(best.m.t) - Date.now() < 3 * 36e5) setTimeout(() => store.set(s => {
+    const mw = s.motw || (s.motw = {}); mw[lockKey] = id;
+    for (const key in mw) { const w = +key.split(':').pop(); if (w > 1e12 && w < Date.now() - 56 * 864e5) delete mw[key]; } // weeks over 8 weeks ago
+  }), 0);
   return best;
 }
 function featureCard(title, x) {
@@ -895,7 +908,7 @@ const blendLabel = L => `the betting line where there is one (${Math.round(L.P.m
 function viewLeagueAffinity(k) {
   const L = D[k], fav = favIds(), A = affinity();
   if (!Object.keys(TRAITS).length) return '<div class="spinner">Loading…</div>';
-  const mine = [], rest = [], none = [];
+  const rest = [], none = [];
   L.teams.forEach((t, i) => { if (!TRAITS[t.id]) none.push([i, t]); else rest.push([i, t, affOf(t.id)]); });
   rest.sort((a, b) => b[2] - a[2]);
   const row = ([i, t, v], n) => {
@@ -904,7 +917,7 @@ function viewLeagueAffinity(k) {
     return `<tr class="click${fav.has(t.id) ? ' me' : ''}" data-club="${k}:${i}"><td class="pos">${n + 1}</td><td class="club"><div class="cl">${crest(t)}<span>${esc(t.n)}${grp}<br><span class="muted tiny">${esc(why)}</span></span></div></td><td class="pts">${Math.round(v)}</td></tr>`;
   };
   let html = `<div class="section"><h2>Affinity</h2><span class="aside">${A.n ? `learned from ${A.n} of your picks` : 'no picks yet'}</span></div>
-    <div class="card"><table><tr><th>#</th><th class="club">Club</th><th>Affinity</th></tr>${mine.map(r => row(r, 0)).join('')}${rest.map(row).join('')}</table></div>`;
+    <div class="card"><table><tr><th>#</th><th class="club">Club</th><th>Affinity</th></tr>${rest.map(row).join('')}</table></div>`;
   if (none.length) html += `<p class="note">No research yet for ${none.length > 4 ? `${none.length} clubs` : esc(none.map(([, t]) => t.n).join(', '))}${none.length === L.teams.length ? ': Affinity shows up here once it\'s in' : ''}.</p>`;
   html += `<p class="note">The chance you'd pick each club over a typical one, from your picks. Tap a club for the evidence; tune it on the Clubs page.</p>`;
   return html;
@@ -984,7 +997,7 @@ function seriesOf(k, m) {
   const x = m.h, y = m.a, L = D[k];
   const games = matchesOf(k).filter(g => g.series && ((g.h === x && g.a === y) || (g.h === y && g.a === x)) && g.st !== 'canc').sort((a, b) => a.t.localeCompare(b.t));
   const pX = g => { // chance x wins game g
-    if (isPlayed(g)) { const w = g.so ? (g.so[0] > g.so[1] ? g.h : g.a) : g.hs > g.as ? g.h : g.hs < g.as ? g.a : null; return w === x ? 1 : w === y ? 0 : 0.5; }
+    if (isPlayed(g)) { const w = matchWinner(g); return w === x ? 1 : w === y ? 0 : 0.5; }
     const p = probsFor(L, g); if (!p) return 0.5;
     const hx = p.H + p.D / 2; return g.h === x ? hx : 1 - hx;
   };
@@ -1070,7 +1083,7 @@ function affinityExplore(fav) {
   const pull = fs.filter(f => beta[f] > 0.1).sort((x, y) => beta[y] - beta[x]), push = fs.filter(f => beta[f] < -0.1).sort((x, y) => beta[x] - beta[y]);
   const mx = Math.max(1e-9, ...fs.map(f => Math.abs(beta[f])));
   const fam = AF.FAMILIAR.filter(f => beta[f] < -0.2).sort((x, y) => beta[x] - beta[y]).map(f => AF.LABEL[f]);
-  const bar = f => `<div style="display:grid;grid-template-columns:1fr 90px;align-items:center;gap:10px;margin:5px 0"><span class="small">${AF.LABEL[f]}</span><span style="height:6px;border-radius:3px;background:var(--card2)"><i style="display:block;height:100%;width:${Math.round(Math.abs(beta[f]) / mx * 100)}%;border-radius:3px;background:${beta[f] > 0 ? 'var(--good)' : 'var(--bad)'}"></i></span></div>`;
+  const bar = f => weightBar(AF.LABEL[f], beta[f], mx);
   html += `<div class="section"><h2>Affinity</h2><span class="aside">${AFn.n ? `learned from ${AFn.n} of your picks` : 'no picks yet'}</span></div>
     <div class="card"><div class="pad"><div class="small muted" style="margin-bottom:6px">Pulls you toward a club</div>${pull.map(bar).join('')}
       <div class="small muted" style="margin:12px 0 6px">Pushes you away</div>${push.map(bar).join('')}
@@ -1126,7 +1139,7 @@ function matchSheet(k, id) {
   sheetCtx = { type: 'match', k, id };
   const H = L.teams[m.h], A = L.teams[m.a], played = isPlayed(m), live = m.st === 'live';
   const when = new Date(m.t).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-  let mid = played || live ? `${m.hs}–${m.as}<small>${live ? esc(m.clock || m.min + "'") : m.st === 'pen' ? `Pens ${m.so?.join('–') || ''}` : 'Full time'}</small>` : `${fmtTime(m.t)}<small>${dayLabel(dayKey(m.t))}</small>`;
+  let mid = played || live ? `${m.hs}–${m.as}<small>${live ? esc(liveLabel(m)) : m.st === 'pen' ? `Pens ${m.so?.join('–') || ''}` : 'Full time'}</small>` : `${fmtTime(m.t)}<small>${dayLabel(dayKey(m.t))}</small>`;
   let html = `<div class="head"><div class="small muted">${LEAGUES[k].name}${m.stage ? ' · ' + esc(m.stage.replace(/-+/g, ' ')) : ''} · ${when}${m.tv ? ' · ' + esc(m.tv) : ''}</div></div>
     <div class="vs"><button class="side" data-club="${k}:${m.h}">${crest(H, 'lg')}${esc(H.s)}</button><div class="mid">${mid}</div><button class="side" data-club="${k}:${m.a}">${crest(A, 'lg')}${esc(A.s)}</button></div>`;
   // rooting guide (neutral matches only)
@@ -1175,7 +1188,7 @@ function viewPlayers() {
   const fs = [...PL.PGROUPS, ...PL.PFLAGS];
   const pull = fs.filter(f => beta[f] > 0.1).sort((x, y) => beta[y] - beta[x]), push = fs.filter(f => beta[f] < -0.1).sort((x, y) => beta[x] - beta[y]);
   const mx = Math.max(...[...pull, ...push].map(f => Math.abs(beta[f])), 0.01);
-  const bar = f => `<div style="display:grid;grid-template-columns:1fr 90px;align-items:center;gap:10px;margin:5px 0"><span class="small">${PL.PLABEL[f]}</span><span style="height:6px;border-radius:3px;background:var(--card2)"><i style="display:block;height:100%;width:${Math.round(Math.abs(beta[f]) / mx * 100)}%;border-radius:3px;background:${beta[f] > 0 ? 'var(--good)' : 'var(--bad)'}"></i></span></div>`;
+  const bar = f => weightBar(PL.PLABEL[f], beta[f], mx);
   let html = `<div class="section"><h2>Player Affinity</h2><span class="aside">${P.n ? `learned from ${P.n} of your picks` : 'no picks yet'}</span></div>
     <div class="card"><div class="pad"><div class="small muted" style="margin-bottom:6px">Pulls you toward a player</div>${pull.map(bar).join('')}
       <div class="small muted" style="margin:12px 0 6px">Pushes you away</div>${push.map(bar).join('')}</div>
@@ -1228,7 +1241,6 @@ function playerQuizSheet() {
   sheetCtx = { type: 'pquiz' };
   const P = playerAffinity(), picks = pPicks();
   // one league at a time (by the player's current club), like the club quiz
-  const QLG = [['', 'All'], ['epl', 'Premier League'], ['bl', 'Bundesliga'], ['mls', 'MLS'], ['nwsl', 'NWSL'], ['usl', 'USL']];
   const qchips = `<div class="qlg">${QLG.map(([k, n]) => `<button class="chip${(ui.pqlg || '') === k ? ' on' : ''}" data-act="pqlg" data-lg="${k}">${n}</button>`).join('')}</div>`;
   const pair = PL.nextPlayerPair(P.model, PLAYERS, picks, favIds(), id => clubTeam(id)?.[0], Math.random, { lg: ui.pqlg || null, known: store.get().settings?.pKnown || {} });
   if (!pair) { openSheet(`<div class="head"><div style="font-size:19px;font-weight:700">Who would you rather your son look up to?</div>${qchips}</div><div class="empty">No more pairs to ask${ui.pqlg ? ' in this league' : ''}.</div>`); return; }
@@ -1334,9 +1346,7 @@ function clubBody(k, i, page = false) {
   const L = D[k], t = L.teams[i], rules = LEAGUES[k], ms = matchesOf(k), st = standings(L, ms, rules).rows[i], R = SIM[k]?.sim ? SIM[k] : null, fav = favIds();
   const b = L.base, avg = (b[0] + b[1]) / 2;
   let html = `<div class="vs" style="grid-template-columns:auto 1fr auto;text-align:left;padding:14px 18px">${crest(t, 'lg')}<div><div style="font-size:19px;font-weight:700">${esc(t.n)}</div><div class="small muted">${LEAGUES[k].name} · ${ord(st.pos)}${rules.groups ? ' in the ' + esc(st.group.replace(/ern$/, '')) : ''} · ${st.pts} pts ${tagHtml(clinchTag(rules, R, i))}</div></div><button class="star ${fav.has(t.id) ? 'on' : ''}" data-star="${t.id}" aria-label="Follow">${fav.has(t.id) ? '★' : '☆'}</button></div>`;
-  const stats = `<div class="block"><h4>Strength</h4><div class="kv"><div>Elo</div><div>${t.elo}</div><div></div><div></div>
-    <div>Attack</div><div>${(avg * t.A).toFixed(2)}</div><div></div><div class="muted small">goals / match</div>
-    <div>Defence</div><div>${(avg * t.D).toFixed(2)}</div><div></div><div class="muted small">conceded</div>
+  const stats = `<div class="block"><h4>Strength</h4><div class="kv">${strengthRows(t, avg)}
     ${TRAITS[t.id] ? `<div>Affinity</div><div>${Math.round(affOf(t.id))}</div><div></div><div class="muted small">of 100${favIds().has(t.id) ? ', traits only' : ''}</div>` : ''}
     <div>Form</div><div style="grid-column:span 3;text-align:right;padding-right:18px">${(st.form || []).slice(-5).join(' ') || '–'}</div></div></div>`;
   const comps = compsOf(t.id, k);
@@ -1363,8 +1373,8 @@ function clubBody(k, i, page = false) {
   // About: strength, Affinity, players
   html += stats;
   if (TRAITS[t.id]) {
-    const tr = TRAITS[t.id], r = reasonsOf(t.id), A = affinity(), adj = A.model.u[t.id] || 0;
-    html += `<div class="block"><h4>Affinity: why</h4>${r.good.length || r.bad.length ? `<p class="note" style="margin:0 18px 8px">${r.good.length ? `Strong on ${r.good.map(lc).join(', ')}` : ''}${r.bad.length ? `${r.good.length ? '; against it: ' : 'Against it: '}${r.bad.map(f => shortText(t.id, f)).join(', ')}` : ''}.${Math.abs(adj) > 0.15 ? ` Your picks rate it ${adj > 0 ? 'higher' : 'lower'} than its traits alone.` : ''}</p>` : ''}
+    const tr = TRAITS[t.id], r = reasonsOf(t.id), A = affinity();
+    html += `<div class="block"><h4>Affinity: why</h4>${r.good.length || r.bad.length ? `<p class="note" style="margin:0 18px 8px">${r.good.length ? `Strong on ${r.good.map(lc).join(', ')}` : ''}${r.bad.length ? `${r.good.length ? '; against it: ' : 'Against it: '}${r.bad.map(f => shortText(t.id, f)).join(', ')}` : ''}.</p>` : ''}
       <div class="kv3">${AF.MODEL.map(g => {
         const b = A.model.beta[g], word = AF.GLORY.includes(g) ? 'set aside' : b > 0.15 ? 'counts' : b < -0.15 ? 'against' : 'little';
         const parts = AF.PARTS[g].map(k => k.startsWith('cityp.') ? [AF.LABEL[k.slice(6)], tr.cityp?.[k.slice(6)], ''] : [AF.LABEL[k], tr[k], tr.why?.[k] || '']);
@@ -1386,7 +1396,6 @@ function quizSheet() {
   const A = affinity(), picks = affPicks();
   // one league at a time if he likes (Kevin, 2026-11-07: Premier League only, the league he knows best; what the
   // traits are worth there applies everywhere): a club counts for its domestic league
-  const QLG = [['', 'All'], ['epl', 'Premier League'], ['bl', 'Bundesliga'], ['mls', 'MLS'], ['nwsl', 'NWSL'], ['usl', 'USL']];
   const ids = [...new Set(ORDER.flatMap(k => (D[k]?.teams || []).map(t => t.id)))].filter(id => TRAITS[id] && (!ui.qlg || A.ctx.league[id] === ui.qlg));
   const qchips = `<div class="qlg">${QLG.map(([k, n]) => `<button class="chip${ui.qlg === k ? ' on' : ''}" data-act="qlg" data-lg="${k}">${n}</button>`).join('')}</div>`;
   // settle the top ten only once there is a top ten to settle: before that every answer reshuffles it, and the quiz
