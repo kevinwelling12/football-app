@@ -182,35 +182,48 @@ function runSim(k) {
 const ESPN = { epl: 'eng.1', bl: 'ger.1', ucl: 'uefa.champions', mls: 'usa.1', nwsl: 'usa.nwsl', usl: 'usa.usl.1', esp: 'esp.1', ita: 'ita.1', fra: 'fra.1', eng2: 'eng.2', mex: 'mex.1', uel: 'uefa.europa', uecl: 'uefa.europa.conf',
   flc: 'eng.league_cup', fac: 'eng.fa', dfb: 'ger.dfb_pokal', usoc: 'usa.open',
   cnl: 'concacaf.nations.league', unl: 'uefa.nations', ifr: 'fifa.friendly', wcc: 'concacaf.womens.championship', wwcq: 'fifa.wworldq.uefa', wfr: 'fifa.friendly.w' };
-async function pollLive() {
-  const now = Date.now();
+// One poll at a time (pull to refresh and the timer share it); the next is scheduled after this one ends, a minute
+// later, backing off to 8 minutes while ESPN can't be reached.
+let polling = null, pollFails = 0;
+const GONE = new Set(); // matches ESPN's scoreboard no longer lists, hours after kickoff: stop asking this session
+const pollLive = () => (polling ||= pollOnce().finally(() => { polling = null; }));
+async function pollLoop() { await pollLive(); setTimeout(pollLoop, 60e3 * 2 ** Math.min(pollFails, 3)); }
+async function pollOnce() {
+  const now = Date.now(); let failed = false;
   for (const k of ALL) {
     const L = D[k]; if (!L) continue;
     // everything that has kicked off (up to 4 days back) without a result in the published data, not only matches on
     // now: if a scheduled sync fails, finished matches still get their scores here; finals are fetched once
     const done = new Set(['ft', 'aet', 'pen', 'canc', 'ppd']);
-    const near = L.matches.filter(m => !isPlayed(m) && m.st !== 'canc' && !done.has(LIVE[k]?.[m.id]?.st) && now - Date.parse(m.t) < 4 * 864e5 && Date.parse(m.t) - now < 10 * 6e4);
+    // suspended matches are asked about for 6 hours after kickoff, then left to the sync
+    const near = L.matches.filter(m => !isPlayed(m) && m.st !== 'canc' && !done.has(LIVE[k]?.[m.id]?.st) && !GONE.has(m.id)
+      && !(LIVE[k]?.[m.id]?.st === 'susp' && now - Date.parse(m.t) > 6 * 36e5) && now - Date.parse(m.t) < 4 * 864e5 && Date.parse(m.t) - now < 10 * 6e4);
     if (!near.length) continue;
     // ESPN files matches under the US Eastern date (an evening kickoff in California is the next day in UTC), so ask
     // for both the UTC and the Eastern day
     const et = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' });
     const days = [...new Set(near.flatMap(m => [m.t.slice(0, 10), et.format(new Date(m.t))]).map(d => d.replace(/-/g, '')))];
-    let changed = false;
+    let changed = false, ok = true;
+    const seen = new Set();
     for (const day of days) {
       try {
         const r = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${ESPN[k]}/scoreboard?dates=${day}`);
         const d = await r.json();
         for (const e of d.events || []) {
+          seen.add(String(e.id));
           const p = parseEvent(e); if (!p || !L.byId.has(p.m.id)) continue;
           const m = p.m; if (m.st === 'pre') continue;
           const v = { st: m.st, hs: m.hs, as: m.as, min: m.min, rc: m.rc, clock: m.clock, ...(m.so ? { so: m.so } : {}) }; // so: the shootout, which decides a tie level after extra time
           const cur = LIVE[k]?.[m.id];
           if (!cur || cur.hs !== v.hs || cur.as !== v.as || cur.st !== v.st || cur.min !== v.min || String(cur.so) !== String(v.so)) { (LIVE[k] = LIVE[k] || {})[m.id] = v; changed = true; }
         }
-      } catch { /* offline: manual entry still works */ }
+      } catch { failed = true; ok = false; /* offline: the published data still shows */ }
     }
+    // on none of its days, six hours after kickoff: ESPN dropped or moved it; the next sync has the truth
+    if (ok) for (const m of near) if (!seen.has(String(m.id)) && now - Date.parse(m.t) > 6 * 36e5) GONE.add(m.id);
     if (changed) { if (!LEAGUES[k].ko) runSim(k); render(); }
   }
+  pollFails = failed ? pollFails + 1 : 0;
 }
 
 // ------------------------------------------------------------------ Affinity (web/affinity.js)
@@ -989,7 +1002,8 @@ function seriesOf(k, m) {
     }
     st = nx;
   }
-  for (const pr of st.values()) win += pr / 2; // a game ESPN hasn't listed yet: even
+  // games ESPN hasn't listed yet: each even, so 1-0 up is 3 in 4, 0-1 down 1 in 4, level 1 in 2
+  for (const [key, pr] of st) win += pr * ({ '1-0': 0.75, '0-1': 0.25 }[key] ?? 0.5);
   return { game: pX(m), series: win, n: games.findIndex(g => g.id === m.id) + 1 };
 }
 
@@ -1653,6 +1667,6 @@ async function refreshAll() {
 
 // ------------------------------------------------------------------ start
 parseHash(); render();
-loadData().then(() => { render(); pollLive(); setInterval(pollLive, 60e3); }).catch(e => { $('#view').innerHTML = `<div class="empty">Couldn't load data: ${esc(e.message)}</div>`; });
+loadData().then(() => { render(); pollLoop(); }).catch(e => { $('#view').innerHTML = `<div class="empty">Couldn't load data: ${esc(e.message)}</div>`; });
 window.addEventListener('load', () => { initSync().catch(console.warn); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

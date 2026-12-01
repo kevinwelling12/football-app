@@ -42,5 +42,7 @@ jobs:
           git config user.name "espn-sync[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -q -m "ESPN sync $(date -u +%Y-%m-%dT%H:%MZ)"
+          # main may have moved while the sync ran (a code push): replay the data commit on top instead of losing it
+          git pull -q --rebase origin main
           git push origin HEAD:main
           gh workflow run pages.yml --ref main

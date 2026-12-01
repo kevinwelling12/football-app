@@ -275,7 +275,46 @@ export function simulate(L, rules, matches, { sims = 10000, seed = 7, focus = []
   const pts = new Float64Array(N), w = new Float64Array(N), gd = new Float64Array(N), gf = new Float64Array(N), agf = new Float64Array(N);
   const cp = new Float64Array(N), cpts = new Float64Array(N);
   const resultCount = rem.map(() => new Float64Array(3));
-  const key = new Float64Array(N);
+  // sort keys: kA packs the criteria up to and including head-to-head, kB the rest plus a random draw (two numbers, so
+  // six criteria never run past a double's 53 bits)
+  const kA = new Float64Array(N), kB = new Float64Array(N), hh = new Float64Array(N), cmp = (x, y) => kA[y] - kA[x] || kB[y] - kB[x];
+  const hi = tb.indexOf('h2h'), tbA = tb.slice(0, hi < 0 ? tb.length : hi + 1), tbB = tb.slice(hi < 0 ? tb.length : hi + 1), tbPre = hi < 0 ? [] : tb.slice(0, hi);
+  const simH = new Int32Array(rem.length), simA = new Int32Array(rem.length);
+  // head-to-head: for each pair of clubs, the league matches between them (j = index in rem when still to play, -1 when
+  // played, -2 when neither: no rates to simulate it)
+  const pairM = new Map();
+  if (hi >= 0) {
+    const remIdx = new Map(rem.map((m, j) => [m, j]));
+    for (const m of reg) {
+      if (m.st === 'canc') continue;
+      const pk = Math.min(m.h, m.a) * N + Math.max(m.h, m.a), j = isPlayed(m) ? -1 : remIdx.get(m) ?? -2;
+      (pairM.get(pk) || pairM.set(pk, []).get(pk)).push({ m, j });
+    }
+  }
+  const val = (c, i) => (c === 'pts' ? pts[i] : c === 'w' ? w[i] : c === 'gd' ? gd[i] + 512 : c === 'gf' ? gf[i] : c === 'cppg' ? ppgKey(cpts[i], cp[i]) : c === 'h2h' ? hh[i] : agf[i]);
+  // the same mini-table as standings() (h2hKeys): points and goal difference among clubs level on everything before h2h
+  const h2hSim = () => {
+    hh.fill(0);
+    for (const g of groups) {
+      const ties = new Map();
+      for (const i of g.idx) { let k = 0; for (const c of tbPre) k = k * 1024 + val(c, i); (ties.get(k) || ties.set(k, []).get(k)).push(i); }
+      for (const tied of ties.values()) {
+        if (tied.length < 2) continue;
+        const p = new Map(tied.map(i => [i, 0])), d = new Map(tied.map(i => [i, 0]));
+        let open = false;
+        for (let x = 0; x < tied.length; x++) for (let y = x + 1; y < tied.length; y++) {
+          for (const { m, j } of pairM.get(Math.min(tied[x], tied[y]) * N + Math.max(tied[x], tied[y])) || []) {
+            if (j === -2) { open = true; continue; }
+            const hs = j < 0 ? m.hs : simH[j], as = j < 0 ? m.as : simA[j];
+            d.set(m.h, d.get(m.h) + hs - as); d.set(m.a, d.get(m.a) + as - hs);
+            if (hs > as) p.set(m.h, p.get(m.h) + 3); else if (hs < as) p.set(m.a, p.get(m.a) + 3); else { p.set(m.h, p.get(m.h) + 1); p.set(m.a, p.get(m.a) + 1); }
+          }
+        }
+        if (open && rules.h2hComplete) continue;
+        for (const i of tied) hh[i] = Math.min(1023, p.get(i) * 32 + Math.max(-15, Math.min(15, d.get(i))) + 16);
+      }
+    }
+  };
   // match importance: for each remaining match, how often each side lands in each zone (and wins the title/cup)
   // given home win / draw / away win. Stakes = how far a result moves those chances.
   // the post-season outcome that matters most: winning it ('champ'), or promotion in the Championship ('up')
@@ -290,20 +329,23 @@ export function simulate(L, rules, matches, { sims = 10000, seed = 7, focus = []
       const m = rem[j], k = sample(cdfs[j], r());
       let hs = (k / W) | 0, as = k % W;
       if (m.st === 'live') { hs += m.hs; as += m.as; }
+      simH[j] = hs; simA[j] = as;
       gf[m.h] += hs; gf[m.a] += as; gd[m.h] += hs - as; gd[m.a] += as - hs; agf[m.a] += as;
       const o = hs > as ? 0 : hs === as ? 1 : 2; res[j] = o; resultCount[j][o]++;
       if (o === 0) { pts[m.h] += 3; w[m.h]++; } else if (o === 2) { pts[m.a] += 3; w[m.a]++; } else { pts[m.h]++; pts[m.a]++; }
       if (remConf[j]) { cp[m.h]++; cp[m.a]++; cpts[m.h] += o === 0 ? 3 : o === 1 ? 1 : 0; cpts[m.a] += o === 2 ? 3 : o === 1 ? 1 : 0; }
     }
+    if (hi >= 0) h2hSim();
     for (let i = 0; i < N; i++) {
-      let k = 0;
-      for (const c of tb) if (c !== 'h2h') k = k * 1024 + (c === 'pts' ? pts[i] : c === 'w' ? w[i] : c === 'gd' ? gd[i] + 512 : c === 'gf' ? gf[i] : c === 'cppg' ? ppgKey(cpts[i], cp[i]) : agf[i]);
-      key[i] = k + r() * 0.5;
+      let a = 0, b = 0;
+      for (const c of tbA) a = a * 1024 + val(c, i);
+      for (const c of tbB) b = b * 1024 + val(c, i);
+      kA[i] = a; kB[i] = b + r() * 0.5;
       ptsSum[i] += pts[i]; const hm = ptsHist[i]; hm.set(pts[i], (hm.get(pts[i]) || 0) + 1);
     }
-    const seeds = groups.map(g => [...g.idx].sort((x, y) => key[y] - key[x]));
+    const seeds = groups.map(g => [...g.idx].sort(cmp));
     seeds.forEach(sd => sd.forEach((t, k) => { pos[t][k + 1]++; }));
-    const all = groups.flatMap(g => g.idx).sort((x, y) => key[y] - key[x]);
+    const all = groups.flatMap(g => g.idx).sort(cmp);
     all.forEach((t, k) => { opos[t][k + 1]++; });
     inZ.fill(0);
     rules.zones.forEach((z, zi) => {
