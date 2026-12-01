@@ -62,5 +62,8 @@ export const LEAGUES = {
 export const isCup = k => !!(LEAGUES[k].uefa || LEAGUES[k].cup);
 export const TRACKED = Object.keys(LEAGUES).filter(k => LEAGUES[k].track);
 export const FIRST_SEASON = 2016;
-export const CURRENT_SEASON = { euro: 2026, us: 2026 };
-export const currentSeason = k => (LEAGUES[k].intl ? new Date().getUTCFullYear() : LEAGUES[k].euro || LEAGUES[k].split ? CURRENT_SEASON.euro : CURRENT_SEASON.us);
+// from the date: US leagues and national teams by calendar year; Europe and Liga MX by the year the season starts (July on)
+export const currentSeason = (k, now = new Date()) => {
+  const y = now.getUTCFullYear();
+  return LEAGUES[k].intl || !(LEAGUES[k].euro || LEAGUES[k].split) ? y : now.getUTCMonth() >= 6 ? y : y - 1;
+};

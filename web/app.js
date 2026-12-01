@@ -1,6 +1,6 @@
 // Football: page shell, data, live scores, views. Views are plain template strings rendered into #view.
 import { LEAGUES, ORDER, MAIN, FAVORITES, FAV_NATIONS, CUPS, INTL, ALL } from './leagues.js';
-import { prepare, standings, isPlayed, regular, simulate } from './sim.js';
+import { prepare, standings, isPlayed, regular, simulate, decidedWinner } from './sim.js';
 import { matchGrid, outcomes, liveGrid, marketProbs, grid as dcGrid, advance, W } from './engine.js';
 import { statuses, scenarios as scenFor, describe } from './clinch.js';
 import { parseEvent } from './espn.js';
@@ -113,10 +113,15 @@ async function loadData() {
   fetch('data/traits.json', { cache: 'no-cache' }).then(r => r.json()).then(t => { TRAITS = t; render(); }).catch(() => {});
   fetch('data/rivals.json', { cache: 'no-cache' }).then(r => r.json()).then(t => { RIVALS = t; AFF = null; render(); }).catch(() => {});
   fetch('data/players.json', { cache: 'no-cache' }).then(r => r.json()).then(t => { PLAYERS = t; PAFF = null; render(); }).catch(() => {});
-  await Promise.all(ALL.map(async k => {
+  // one league failing (network, bad JSON) must not stop the others or live polling
+  await Promise.all(ALL.map(async k => { try {
     const r = await fetch(`data/${k}.json`, { cache: 'no-cache' });
-    if (r.ok) { const L = await r.json(); L.byId = new Map(L.matches.map(m => [m.id, m])); if (LEAGUES[k].intl) for (const t of L.teams) t.nat = LEAGUES[k].intl; D[k] = L; }
-  }));
+    if (r.ok) {
+      const L = await r.json(); L.byId = new Map(L.matches.map(m => [m.id, m])); if (LEAGUES[k].intl) for (const t of L.teams) t.nat = LEAGUES[k].intl; D[k] = L;
+      // a published final wins over the last live score polled before it (finished matches are no longer polled)
+      for (const m of L.matches) if (isPlayed(m)) delete LIVE[k]?.[m.id];
+    }
+  } catch (e) { console.warn(k, e); } }));
 }
 
 // grid for an upcoming or live match (blended with the market when there are odds)
@@ -466,7 +471,7 @@ function nextMatch(id) {
   let best = null;
   for (const k of ALL) {
     const i = D[k]?.teams.findIndex(t => t.id === id); if (i == null || i < 0) continue;
-    const m = matchesOf(k).find(m => (m.h === i || m.a === i) && !isPlayed(m) && m.st !== 'canc');
+    const m = matchesOf(k).find(m => (m.h === i || m.a === i) && !isPlayed(m) && m.st !== 'canc' && m.st !== 'ppd');
     if (m && (!best || kickAt(m) < kickAt(best.m))) best = { k, i, m };
   }
   return best;
@@ -514,7 +519,7 @@ function viewCups() {
   return CUPS.map(c => {
     const L = D[c], head = `<div class="section"><h2>${LEAGUES[c].name}</h2>`;
     if (!L) return `${head}</div><div class="card"><div class="empty small">No ${LEAGUES[c].base === 'mls' ? '' : '2026–27 '}matches published yet.</div></div>`;
-    const ms = matchesOf(c), next = ms.find(m => !isPlayed(m) && m.st !== 'canc'), last = ms.filter(isPlayed).at(-1);
+    const ms = matchesOf(c), next = ms.find(m => !isPlayed(m) && m.st !== 'canc' && m.st !== 'ppd'), last = ms.filter(isPlayed).at(-1);
     const stage = (next || last)?.stage, round = ms.filter(m => m.stage === stage);
     const mine = m => fav.has(L.teams[m.h].id) || fav.has(L.teams[m.a].id);
     round.sort((a, b) => mine(b) - mine(a) || a.t.localeCompare(b.t));
@@ -550,7 +555,7 @@ function viewIntl() {
       return `${head}<span class="aside">${up.length} coming up</span></div><div class="card row-gap">${pick.map(m => matchRow(k, m, { withDay: true })).join('') || '<div class="empty small">None scheduled</div>'}</div>`
         + (last.length ? `<div class="card row-gap" style="margin-top:8px">${last.map(m => matchRow(k, m, { withDay: true })).join('')}</div>` : '');
     }
-    const next = ms.find(m => !isPlayed(m) && m.st !== 'canc'), last = ms.filter(isPlayed).at(-1);
+    const next = ms.find(m => !isPlayed(m) && m.st !== 'canc' && m.st !== 'ppd'), last = ms.filter(isPlayed).at(-1);
     // a group phase that's over with nothing scheduled yet: just the tables
     const stage = (next || last)?.stage, round = !stage && !next ? [] : ms.filter(m => m.stage === stage && (stage || !isPlayed(m) || Date.parse(m.t) > now - 10 * 864e5));
     round.sort((a, b) => mine(b) - mine(a) || a.t.localeCompare(b.t));
@@ -625,15 +630,7 @@ const BRACKET = {
 };
 // The winner of the matches played so far between x and y in the knockouts (best of three counts games; two legs
 // count goals), or null
-function tieWinner(k, x, y) {
-  const ms = matchesOf(k).filter(m => m.stage && ((m.h === x && m.a === y) || (m.h === y && m.a === x)));
-  const won = m => (!isPlayed(m) ? null : m.so ? (m.so[0] > m.so[1] ? m.h : m.a) : m.hs > m.as ? m.h : m.hs < m.as ? m.a : null);
-  if (ms.some(m => m.series)) { const w = ms.map(won); return w.filter(v => v === x).length >= 2 ? x : w.filter(v => v === y).length >= 2 ? y : null; }
-  if (ms.some(m => !isPlayed(m))) return null;
-  const last = ms.at(-1); if (!last) return null;
-  if (ms.length > 1 && !last.so) { let gx = 0, gy = 0; for (const m of ms) { gx += m.h === x ? m.hs : m.as; gy += m.h === x ? m.as : m.hs; } return gx > gy ? x : gy > gx ? y : null; }
-  return won(last);
-}
+const tieWinner = (k, x, y) => decidedWinner(D[k], matchesOf(k), x, y);
 const tieMatches = (k, a, b) => (a == null || b == null ? [] : matchesOf(k).filter(m => m.stage && ((m.h === a && m.a === b) || (m.h === b && m.a === a))).sort((x, y) => x.t.localeCompare(y.t)));
 function viewBracket(k) {
   const L = D[k], rules = LEAGUES[k], B = BRACKET[rules.playoffs.type], S = SIM[k]?.sim, fav = favIds();
@@ -705,6 +702,7 @@ function viewBracket(k) {
 
 function viewMatches(k) {
   const ms = matchesOf(k).filter(m => m.st !== 'canc');
+  if (!ms.length) return '<div class="empty">No matches yet.</div>';
   // weeks (Monday-Sunday); start on the week with the next match
   const wk = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };
   const weeks = [...new Set(ms.map(m => wk(m.t)))].sort((a, b) => a - b);
@@ -1301,7 +1299,7 @@ function scheduleOf(id, home) {
   }
   all.sort((a, b) => a[1].t.localeCompare(b[1].t));
   const row = ([k, m]) => matchRow(k, m, { showLeague: k !== home, withDay: true });
-  const next = all.filter(x => !isPlayed(x[1])).slice(0, 5), last = all.filter(x => isPlayed(x[1])).slice(-5).reverse();
+  const next = all.filter(x => !isPlayed(x[1]) && x[1].st !== 'ppd').slice(0, 5), last = all.filter(x => isPlayed(x[1])).slice(-5).reverse();
   return (next.length ? `<div class="block"><h4>Next</h4><div class="row-gap">${next.map(row).join('')}</div></div>` : '')
     + (last.length ? `<div class="block"><h4>Recent</h4><div class="row-gap">${last.map(row).join('')}</div></div>` : '');
 }

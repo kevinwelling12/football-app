@@ -126,7 +126,7 @@ function bestOf3(L, r, top, low) {
 }
 
 // Actual results so far: winner of a decided tie between x and y in the post-season, if any.
-function decidedWinner(L, matches, x, y) {
+export function decidedWinner(L, matches, x, y) {
   const ms = matches.filter(m => m.stage && isPlayed(m) && ((m.h === x && m.a === y) || (m.h === y && m.a === x)));
   if (!ms.length) return null;
   const last = ms[ms.length - 1];
