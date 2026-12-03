@@ -21,7 +21,7 @@ export const LEAGUES = {
 // base: the league whose home/away goal rates a cup tie uses (a cup's own are skewed: amateur hosts lose heavily)
   flc:  { espn: 'eng.league_cup', track: true, euro: true, cup: true, ko: true, base: 'epl', name: 'Carabao Cup' },
   fac:  { espn: 'eng.fa', track: true, euro: true, cup: true, ko: true, base: 'epl', name: 'FA Cup' },
-  dfb:  { espn: 'ger.dfb_pokal', track: true, euro: true, cup: true, ko: true, base: 'bl', name: 'DFB-Pokal' },
+  dfb:  { espn: 'ger.dfb_pokal', euro: true, cup: true, ko: true, base: 'bl', name: 'DFB-Pokal' }, // rating-only since 2026-12-03 (Kevin dropped Dortmund)
   usoc: { espn: 'usa.open', track: true, cup: true, ko: true, base: 'mls', name: 'U.S. Open Cup' },
   // rating-only
   por:  { espn: 'por.1', euro: true }, ned: { espn: 'ned.1', euro: true }, bel: { espn: 'bel.1', euro: true },

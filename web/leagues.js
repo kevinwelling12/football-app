@@ -186,10 +186,9 @@ const cup = (name, tag, base, color, et = true) => ({ name, short: name, tag, re
 Object.assign(LEAGUES, {
   flc: cup('Carabao Cup', 'Carabao', 'epl', '#2A9D8F', 'final'),
   fac: cup('FA Cup', 'FA Cup', 'epl', '#C9A227'),
-  dfb: cup('DFB-Pokal', 'Pokal', 'bl', '#A8B2C1'),
   usoc: cup('U.S. Open Cup', 'Open Cup', 'mls', '#E76F51'),
 });
-export const CUPS = ['flc', 'fac', 'dfb', 'usoc'];
+export const CUPS = ['flc', 'fac', 'usoc'];
 // International competitions (since 2026-11-19): national teams, no league pages; shown on Today (his teams' matches
 // and finals; the rest fold into "more"), on team pages and on Leagues > Internationals. intl: 'm' men, 'w' women.
 // groups: a group phase with tables (ESPN's groups); friendly: no rounds, no tables. et: extra time in knockout ties.

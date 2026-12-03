@@ -194,7 +194,7 @@ function runSim(k) {
 
 // ------------------------------------------------------------------ live scores from ESPN
 const ESPN = { epl: 'eng.1', bl: 'ger.1', ucl: 'uefa.champions', mls: 'usa.1', nwsl: 'usa.nwsl', usl: 'usa.usl.1', esp: 'esp.1', ita: 'ita.1', fra: 'fra.1', eng2: 'eng.2', mex: 'mex.1', uel: 'uefa.europa', uecl: 'uefa.europa.conf',
-  flc: 'eng.league_cup', fac: 'eng.fa', dfb: 'ger.dfb_pokal', usoc: 'usa.open',
+  flc: 'eng.league_cup', fac: 'eng.fa', usoc: 'usa.open',
   cnl: 'concacaf.nations.league', unl: 'uefa.nations', ifr: 'fifa.friendly', wcc: 'concacaf.womens.championship', wwcq: 'fifa.wworldq.uefa', wfr: 'fifa.friendly.w' };
 // One poll at a time (pull to refresh and the timer share it); the next is scheduled after this one ends, a minute
 // later, backing off to 8 minutes while ESPN can't be reached.
@@ -364,7 +364,7 @@ const lgLabel = k => `<div class="lg-label"><span class="dot" style="background:
 const WATCH = [...ORDER, ...CUPS, ...INTL];
 // Kevin's order (2026-10-22): UCL and EPL top, MLS and Bundesliga just behind, then NWSL and USL; the rest my call;
 // Ligue 1 low (no good way to watch it)
-const LEVEL = { ucl: 1, epl: 1, mls: 0.9, bl: 0.9, nwsl: 0.8, usl: 0.75, fac: 0.7, esp: 0.7, flc: 0.65, dfb: 0.65, uel: 0.65, usoc: 0.6, ita: 0.6, eng2: 0.5, uecl: 0.5, mex: 0.45, fra: 0.3,
+const LEVEL = { ucl: 1, epl: 1, mls: 0.9, bl: 0.9, nwsl: 0.8, usl: 0.75, fac: 0.7, esp: 0.7, flc: 0.65, uel: 0.65, usoc: 0.6, ita: 0.6, eng2: 0.5, uecl: 0.5, mex: 0.45, fra: 0.3,
   wcc: 0.75, cnl: 0.7, unl: 0.7, wwcq: 0.55, ifr: 0.5, wfr: 0.5 };
 function watchList() {
   const now = Date.now(), fav = favIds(), byDay = new Map();
