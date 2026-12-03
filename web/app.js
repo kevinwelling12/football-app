@@ -1,5 +1,5 @@
 // Football: page shell, data, live scores, views. Views are plain template strings rendered into #view.
-import { LEAGUES, ORDER, MAIN, FAVORITES, FAV_NATIONS, KIT, CUPS, INTL, ALL, useSeason } from './leagues.js';
+import { LEAGUES, ORDER, MAIN, FAVORITES, DROPPED, FAV_NATIONS, KIT, CUPS, INTL, ALL, useSeason } from './leagues.js';
 import { prepare, standings, isPlayed, regular, simulate, decidedWinner, matchWinner } from './sim.js';
 import { matchGrid, outcomes, liveGrid, marketProbs, grid as dcGrid, advance, W } from './engine.js';
 import { statuses, scenarios as scenFor, describe } from './clinch.js';
@@ -95,7 +95,8 @@ const toneVar = t => ({ gold: 'var(--gold)', good: 'var(--good)', ok: 'var(--ok)
 // (settings.natOff). Kept apart from the saved list so a sync from another device can't drop them.
 const favIds = () => {
   const s = store.get(), off = new Set(s.settings?.natOff || []), nat = natFavIds().filter(id => !off.has(id));
-  if (s.favs) return new Set([...s.favs, ...nat]);
+  const back = s.settings?.rejoined || [];
+  if (s.favs) return new Set([...s.favs.filter(id => !DROPPED.includes(id) || back.includes(id)), ...nat]);
   const want = FAVORITES.map(n => n.toLowerCase()), ids = new Set(nat);
   for (const k of ORDER) for (const t of D[k]?.teams || []) if (want.includes(t.n.toLowerCase())) ids.add(t.id);
   return ids;
@@ -1612,6 +1613,7 @@ document.addEventListener('click', e => {
         return;
       }
       s.favs = (cur.has(id) ? [...cur].filter(x => x !== id) : [...cur, id]).filter(x => !nat.includes(x));
+      if (DROPPED.includes(id)) { const r = new Set(s.settings?.rejoined || []); cur.has(id) ? r.delete(id) : r.add(id); s.settings = { ...(s.settings || {}), rejoined: [...r] }; }
     });
     render(); if (sheetCtx?.type === 'club') clubSheet(sheetCtx.k, sheetCtx.i); return;
   }

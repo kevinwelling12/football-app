@@ -14,7 +14,7 @@ cup's current round; the match sheet adds "To go through" (engine.js advance: ex
 straight to penalties before the final). Internationals since 2026-11-19 (leagues.js INTL, `intl` 'm'/'w', `ko`): Concacaf
 Nations League, UEFA Nations League, friendlies, Concacaf W Championship, Women's World Cup qualifying (UEFA), women's
 friendlies; no league pages: Leagues > Internationals (current round, group tables), Today, team pages (app.js
-nationBody). Kevin's clubs: Liverpool, Borussia Dortmund, Sacramento Republic FC, Portland Timbers, Portland Thorns,
+nationBody). Kevin's clubs: Liverpool (his only European side; Dortmund dropped 2026-12-03, leagues.js DROPPED), Sacramento Republic FC, Portland Timbers, Portland Thorns,
 and the USMNT and USWNT (leagues.js FAV_NATIONS: followed unless unstarred, settings.natOff; kept apart from the saved list so a sync can't drop them).
 Used mostly on iPhone/iPad Safari in dark mode: check every change at 375px wide, dark scheme, no horizontal overflow.
 
