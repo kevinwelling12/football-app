@@ -23,14 +23,15 @@ export const LEAGUES = {
   fac:  { espn: 'eng.fa', track: true, euro: true, cup: true, ko: true, base: 'epl', name: 'FA Cup' },
   dfb:  { espn: 'ger.dfb_pokal', euro: true, cup: true, ko: true, base: 'bl', name: 'DFB-Pokal' }, // rating-only since 2026-12-03 (Kevin dropped Dortmund)
   usoc: { espn: 'usa.open', track: true, cup: true, ko: true, base: 'mls', name: 'U.S. Open Cup' },
+  // MLS v Liga MX each August: shown since 2026-12-03 (Kevin), and the matches that put both leagues on one scale
+  lcup: { espn: 'concacaf.leagues.cup', track: true, cup: true, ko: true, base: 'mls', name: 'Leagues Cup' },
   // rating-only
   por:  { espn: 'por.1', euro: true }, ned: { espn: 'ned.1', euro: true }, bel: { espn: 'bel.1', euro: true },
   sco:  { espn: 'sco.1', euro: true }, tur: { espn: 'tur.1', euro: true },
   ger2: { espn: 'ger.2', euro: true },
   // League One and Two: the clubs English cup draws bring in (3. Liga isn't on ESPN; its clubs are rated from cup matches)
   eng3: { espn: 'eng.3', euro: true }, eng4: { espn: 'eng.4', euro: true },
-  // rating-only, Americas: the matches that put MLS and Liga MX clubs on one scale
-  lcup: { espn: 'concacaf.leagues.cup', cup: true, probes: ['0801', '0725', '0901'] },
+  // rating-only, Americas: Concacaf Champions Cup puts MLS and Liga MX clubs on one scale (with the Leagues Cup)
   ccc:  { espn: 'concacaf.champions', cup: true, probes: ['0315', '0901', '1015', '0215'] },
   // National teams (since 2026-11-19): intl = men, wintl = women. Fetched a calendar year per request; the season is
   // the calendar year (history/<k>/<year>.json) and each match keeps ESPN's edition (m.ed: 2026 = the 2026-27 Nations

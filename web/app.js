@@ -194,7 +194,7 @@ function runSim(k) {
 
 // ------------------------------------------------------------------ live scores from ESPN
 const ESPN = { epl: 'eng.1', bl: 'ger.1', ucl: 'uefa.champions', mls: 'usa.1', nwsl: 'usa.nwsl', usl: 'usa.usl.1', esp: 'esp.1', ita: 'ita.1', fra: 'fra.1', eng2: 'eng.2', mex: 'mex.1', uel: 'uefa.europa', uecl: 'uefa.europa.conf',
-  flc: 'eng.league_cup', fac: 'eng.fa', usoc: 'usa.open',
+  flc: 'eng.league_cup', fac: 'eng.fa', usoc: 'usa.open', lcup: 'concacaf.leagues.cup',
   cnl: 'concacaf.nations.league', unl: 'uefa.nations', ifr: 'fifa.friendly', wcc: 'concacaf.womens.championship', wwcq: 'fifa.wworldq.uefa', wfr: 'fifa.friendly.w' };
 // One poll at a time (pull to refresh and the timer share it); the next is scheduled after this one ends, a minute
 // later, backing off to 8 minutes while ESPN can't be reached.
@@ -364,7 +364,7 @@ const lgLabel = k => `<div class="lg-label"><span class="dot" style="background:
 const WATCH = [...ORDER, ...CUPS, ...INTL];
 // Kevin's order (2026-10-22): UCL and EPL top, MLS and Bundesliga just behind, then NWSL and USL; the rest my call;
 // Ligue 1 low (no good way to watch it)
-const LEVEL = { ucl: 1, epl: 1, mls: 0.9, bl: 0.9, nwsl: 0.8, usl: 0.75, fac: 0.7, esp: 0.7, flc: 0.65, uel: 0.65, usoc: 0.6, ita: 0.6, eng2: 0.5, uecl: 0.5, mex: 0.45, fra: 0.3,
+const LEVEL = { ucl: 1, epl: 1, mls: 0.9, bl: 0.9, nwsl: 0.8, usl: 0.75, fac: 0.7, esp: 0.7, flc: 0.65, uel: 0.65, usoc: 0.6, lcup: 0.6, ita: 0.6, eng2: 0.5, uecl: 0.5, mex: 0.45, fra: 0.3,
   wcc: 0.75, cnl: 0.7, unl: 0.7, wwcq: 0.55, ifr: 0.5, wfr: 0.5 };
 function watchList() {
   const now = Date.now(), fav = favIds(), byDay = new Map();
@@ -557,11 +557,12 @@ function viewCups() {
     const L = D[c], head = `<div class="section"><h2>${LEAGUES[c].name}</h2>`;
     if (!L) return `${head}</div><div class="card"><div class="empty small">No matches published yet.</div></div>`;
     const ms = matchesOf(c), next = ms.find(m => !isPlayed(m) && m.st !== 'canc' && m.st !== 'ppd'), last = ms.filter(isPlayed).at(-1);
-    const stage = (next || last)?.stage, round = ms.filter(m => m.stage === stage);
+    // a league phase (Leagues Cup) has no stage: its matches within three days of the next (or last) one
+    const at = next || last, stage = at?.stage, round = ms.filter(m => m.stage === stage && (stage || Math.abs(Date.parse(m.t) - Date.parse(at.t)) < 3 * 864e5));
     const mine = m => fav.has(L.teams[m.h].id) || fav.has(L.teams[m.a].id);
     round.sort((a, b) => mine(b) - mine(a) || a.t.localeCompare(b.t));
     const fw = !next && stage === 'final' && last ? decidedWinner(L, ms, last.h, last.a) : null, won = fw != null ? `won by ${esc(L.teams[fw].s)}` : '';
-    return `${head}<span class="aside">${esc(stageName(stage))}${won ? ' · ' + won : ''}</span></div><div class="card row-gap">${round.map(m => matchRow(c, m, { withDay: true })).join('') || '<div class="empty small">None</div>'}</div>`;
+    return `${head}<span class="aside">${esc(stage ? stageName(stage) : LEAGUES[c].phase && at ? 'League phase' : '')}${won ? ' · ' + won : ''}</span></div><div class="card row-gap">${round.map(m => matchRow(c, m, { withDay: true })).join('') || '<div class="empty small">None</div>'}</div>`;
   }).join('') + `<p class="note">Your clubs' ties also show on Today and on their club cards; other ties fold into "more". Chances are for 90 minutes; a tie's chance to go through is on its match sheet.</p>`;
 }
 
@@ -1020,10 +1021,10 @@ function describeLines(sc) {
 
 // ------------------------------------------------------------------ Knockouts
 // Extra time before penalties? Not in MLS best-of-three games, the MLS wild card or Carabao Cup ties before the final.
-const etOf = (k, m) => !m.series && !(k === 'mls' && /wild-card/.test(m.stage || '')) && (LEAGUES[k].et === 'final' ? m.stage === 'final' : true); // MLS wild card: straight to penalties
+const etOf = (k, m) => !m.series && !(k === 'mls' && /wild-card/.test(m.stage || '')) && (LEAGUES[k].et === 'final' ? m.stage === 'final' : LEAGUES[k].et !== false); // MLS wild card: straight to penalties
 // Knockout tie (domestic cup, or a single-match play-off round: USL, NWSL, MLS past round one): chance the home side
 // goes through. A second leg counts the first; none for a first leg or a best-of-three game.
-const knockout = (k, m) => (LEAGUES[k].intl ? !LEAGUES[k].friendly && !!m.stage : LEAGUES[k].ko) || (!LEAGUES[k].intl && !!m.stage && !m.series && (m.leg === 2 || ['usl', 'nwsl', 'mls'].includes(k)));
+const knockout = (k, m) => (LEAGUES[k].intl ? !LEAGUES[k].friendly && !!m.stage : LEAGUES[k].ko && (!LEAGUES[k].phase || !!m.stage)) || (!LEAGUES[k].intl && !!m.stage && !m.series && (m.leg === 2 || ['usl', 'nwsl', 'mls'].includes(k)));
 function throughOf(k, m) {
   if (!knockout(k, m) || isPlayed(m) || !m.lh || m.leg === 1) return null;
   let carry = [0, 0];

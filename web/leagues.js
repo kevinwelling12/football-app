@@ -181,14 +181,16 @@ export const LEAGUES = {
 };
 // Domestic cups (ko: knockout ties, no table): never a league page, shown beside the league in base (Today, club cards,
 // the Cups page under Leagues). et: extra time before penalties (true, or 'final' for the Carabao Cup, whose earlier
-// rounds go straight to penalties).
+// rounds go straight to penalties; false: always straight to penalties). phase: a league phase (no stage) before the
+// knockouts, whose matches are not ties.
 const cup = (name, tag, base, color, et = true) => ({ name, short: name, tag, region: base === 'mls' ? 'USA' : 'Europe', ko: true, base, color, et, zones: [] });
 Object.assign(LEAGUES, {
   flc: cup('Carabao Cup', 'Carabao', 'epl', '#2A9D8F', 'final'),
   fac: cup('FA Cup', 'FA Cup', 'epl', '#C9A227'),
   usoc: cup('U.S. Open Cup', 'Open Cup', 'mls', '#E76F51'),
+  lcup: { ...cup('Leagues Cup', 'Leagues Cup', 'mls', '#7B8CDE', false), phase: true },
 });
-export const CUPS = ['flc', 'fac', 'usoc'];
+export const CUPS = ['flc', 'fac', 'usoc', 'lcup'];
 // International competitions (since 2026-11-19): national teams, no league pages; shown on Today (his teams' matches
 // and finals; the rest fold into "more"), on team pages and on Leagues > Internationals. intl: 'm' men, 'w' women.
 // groups: a group phase with tables (ESPN's groups); friendly: no rounds, no tables. et: extra time in knockout ties.
