@@ -194,7 +194,7 @@ function runSim(k) {
 
 // ------------------------------------------------------------------ live scores from ESPN
 const ESPN = { epl: 'eng.1', bl: 'ger.1', ucl: 'uefa.champions', mls: 'usa.1', nwsl: 'usa.nwsl', usl: 'usa.usl.1', esp: 'esp.1', ita: 'ita.1', fra: 'fra.1', eng2: 'eng.2', mex: 'mex.1', uel: 'uefa.europa', uecl: 'uefa.europa.conf',
-  flc: 'eng.league_cup', fac: 'eng.fa', usoc: 'usa.open', lcup: 'concacaf.leagues.cup',
+  flc: 'eng.league_cup', fac: 'eng.fa', usoc: 'usa.open', lcup: 'concacaf.leagues.cup', ccc: 'concacaf.champions',
   cnl: 'concacaf.nations.league', unl: 'uefa.nations', ifr: 'fifa.friendly', wcc: 'concacaf.womens.championship', wwcq: 'fifa.wworldq.uefa', wfr: 'fifa.friendly.w' };
 // One poll at a time (pull to refresh and the timer share it); the next is scheduled after this one ends, a minute
 // later, backing off to 8 minutes while ESPN can't be reached.
@@ -364,7 +364,7 @@ const lgLabel = k => `<div class="lg-label"><span class="dot" style="background:
 const WATCH = [...ORDER, ...CUPS, ...INTL];
 // Kevin's order (2026-10-22): UCL and EPL top, MLS and Bundesliga just behind, then NWSL and USL; the rest my call;
 // Ligue 1 low (no good way to watch it)
-const LEVEL = { ucl: 1, epl: 1, mls: 0.9, bl: 0.9, nwsl: 0.8, usl: 0.75, fac: 0.7, esp: 0.7, flc: 0.65, uel: 0.65, usoc: 0.6, lcup: 0.6, ita: 0.6, eng2: 0.5, uecl: 0.5, mex: 0.45, fra: 0.3,
+const LEVEL = { ucl: 1, epl: 1, mls: 0.9, bl: 0.9, nwsl: 0.8, usl: 0.75, fac: 0.7, esp: 0.7, flc: 0.65, uel: 0.65, usoc: 0.6, lcup: 0.6, ccc: 0.65, ita: 0.6, eng2: 0.5, uecl: 0.5, mex: 0.45, fra: 0.3,
   wcc: 0.75, cnl: 0.7, unl: 0.7, wwcq: 0.55, ifr: 0.5, wfr: 0.5 };
 function watchList() {
   const now = Date.now(), fav = favIds(), byDay = new Map();
@@ -1027,13 +1027,14 @@ const etOf = (k, m) => !m.series && !(k === 'mls' && /wild-card/.test(m.stage ||
 const knockout = (k, m) => (LEAGUES[k].intl ? !LEAGUES[k].friendly && !!m.stage : LEAGUES[k].ko && (!LEAGUES[k].phase || !!m.stage)) || (!LEAGUES[k].intl && !!m.stage && !m.series && (m.leg === 2 || ['usl', 'nwsl', 'mls'].includes(k)));
 function throughOf(k, m) {
   if (!knockout(k, m) || isPlayed(m) || !m.lh || m.leg === 1) return null;
-  let carry = [0, 0];
+  let carry = [0, 0], away = null;
   if (m.leg === 2) {
     const l1 = matchesOf(k).find(x => x.leg === 1 && x.h === m.a && x.a === m.h && isPlayed(x)); if (!l1) return null;
     carry = [l1.as, l1.hs];
+    if (LEAGUES[k].away) away = [l1.as, m.st === 'live' ? m.as : 0];
   }
   if (m.st === 'live') carry = [carry[0] + m.hs, carry[1] + m.as];
-  return advance(gridFor(D[k], m), m.lh, m.la, { et: etOf(k, m), carry });
+  return advance(gridFor(D[k], m), m.lh, m.la, { et: etOf(k, m), carry, away });
 }
 
 // Best-of-three series (MLS Round One): every game has a winner (level after 90 = penalties, a coin flip here), first

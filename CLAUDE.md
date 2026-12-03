@@ -8,7 +8,7 @@ A static web app (GitHub Pages) for thirteen competitions: Kevin's six (Premier 
 NWSL, USL Championship) and, since 2026-10-13, La Liga, Serie A, Ligue 1, the EFL Championship, Liga MX, the Europa League
 and the Conference League (no club of his there;
 on Today they fold into one "N more" line per day unless he follows a club in them). Domestic cups since 2026-10-19:
-Carabao Cup, FA Cup, U.S. Open Cup, Leagues Cup (since 2026-12-03: `phase` = a league phase before the knockouts, `et: false` = straight to penalties) (DFB-Pokal dropped 2026-12-03, now rating-only) (leagues.js CUPS, `ko`): no league pages; his clubs' ties (and
+Carabao Cup, FA Cup, U.S. Open Cup, Leagues Cup, Concacaf Champions Cup (`away`: away goals, then penalties; since 2026-12-03: `phase` = a league phase before the knockouts, `et: false` = straight to penalties) (DFB-Pokal dropped 2026-12-03, now rating-only) (leagues.js CUPS, `ko`): no league pages; his clubs' ties (and
 semi-finals, finals) show on Today, club cards and club sheets, the rest fold into "more"; Leagues > Cups lists each
 cup's current round; the match sheet adds "To go through" (engine.js advance: extra time, then penalties; Carabao
 straight to penalties before the final). Internationals since 2026-11-19 (leagues.js INTL, `intl` 'm'/'w', `ko`): Concacaf

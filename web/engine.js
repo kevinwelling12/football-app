@@ -77,11 +77,13 @@ export function matchGrid(m, P) {
 // A knockout tie: chance the home side goes through. g = this match's grid (the rest of it, when live), carry = goals
 // already in (a first leg's, the live score), level after 90 = extra time (a third of a match at the pre-match rates
 // lh, la) when et, then penalties as a coin flip.
-export function advance(g, lh, la, { et = true, carry = [0, 0] } = {}) {
+// away: [home side's away goals from the first leg, away side's away goals so far in this leg] (Concacaf Champions
+// Cup: a level aggregate goes to away goals, then penalties)
+export function advance(g, lh, la, { et = true, carry = [0, 0], away = null } = {}) {
   let p = 0, tie = 0;
   for (let h = 0; h <= KMAX; h++) for (let a = 0; a <= KMAX; a++) {
-    const q = g[h * W + a], d = h + carry[0] - a - carry[1];
-    if (d > 0) p += q; else if (d === 0) tie += q;
+    const q = g[h * W + a], d = h + carry[0] - a - carry[1], ag = away ? away[0] - away[1] - a : 0;
+    if (d > 0 || (d === 0 && ag > 0)) p += q; else if (d === 0 && ag === 0) tie += q;
   }
   let t = 0.5;
   if (et) { const e = grid(lh / 3, la / 3), r = outcomes(e); t = r.H + r.D / 2; }

@@ -189,8 +189,10 @@ Object.assign(LEAGUES, {
   fac: cup('FA Cup', 'FA Cup', 'epl', '#C9A227'),
   usoc: cup('U.S. Open Cup', 'Open Cup', 'mls', '#E76F51'),
   lcup: { ...cup('Leagues Cup', 'Leagues Cup', 'mls', '#7B8CDE', false), phase: true },
+  // two-legged ties: aggregate, then away goals, then penalties (no extra time); the final: extra time, then penalties
+  ccc: { ...cup('Concacaf Champions Cup', 'Champions Cup', 'mls', '#4FB3BF', 'final'), away: true },
 });
-export const CUPS = ['flc', 'fac', 'usoc', 'lcup'];
+export const CUPS = ['flc', 'fac', 'usoc', 'lcup', 'ccc'];
 // International competitions (since 2026-11-19): national teams, no league pages; shown on Today (his teams' matches
 // and finals; the rest fold into "more"), on team pages and on Leagues > Internationals. intl: 'm' men, 'w' women.
 // groups: a group phase with tables (ESPN's groups); friendly: no rounds, no tables. et: extra time in knockout ties.

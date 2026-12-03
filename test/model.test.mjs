@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { statuses } from '../web/clinch.js';
 import { simulate, standings } from '../web/sim.js';
-import { rng } from '../web/engine.js';
+import { rng, grid, advance } from '../web/engine.js';
 
 const ZONES = [{ key: 'title', from: 1, to: 1 }, { key: 'top2', from: 1, to: 2 }, { key: 'mid', from: 3, to: 4 }, { key: 'bot', from: 5, to: 6 }];
 const league = (n, matches) => ({ key: 't', teams: Array.from({ length: n }, (_, i) => ({ n: 'Club ' + i, s: 'C' + i, A: 1, D: 1, g: '' })),
@@ -91,4 +91,14 @@ test('MLS 2027 sprint season: eight playoff places a conference, four hosts, one
   }
   assert.ok(Math.abs(sum(t => t.zone.shield, 0, 30) - 1) < 1e-9);
   assert.ok(Math.abs(sum(t => t.rounds.champ, 0, 30) - 1) < 1e-9);
+});
+
+test('away goals: a level aggregate goes to the side with more away goals, then a coin flip', () => {
+  const g = grid(1.3, 1.3);
+  // first leg 1-1: the second leg's home side has an away goal, so 0-0 sends it through
+  assert.ok(advance(g, 1.3, 1.3, { et: false, carry: [1, 1], away: [1, 0] }) > advance(g, 1.3, 1.3, { et: false, carry: [1, 1] }));
+  // first leg 0-0: any score draw in the second leg goes to the away side, so the home side is below a half
+  assert.ok(advance(g, 1.3, 1.3, { et: false, away: [0, 0] }) < 0.5);
+  // with no away goals at all (0-0, 0-0) it is a coin flip: the home side's chance equals the plain case
+  assert.equal(advance(grid(0.001, 0.001), 0.001, 0.001, { et: false, away: [0, 0] }).toFixed(2), '0.50');
 });
