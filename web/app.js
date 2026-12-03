@@ -109,6 +109,8 @@ function natFavIds() {
 
 const entriesFor = k => store.get().entries[k] || {};
 const matchesOf = k => dropDecided(prepare(D[k], entriesFor(k), LIVE[k] || {}));
+// plus next season's fixtures (US leagues before the new year, sync L.next): next matches only, never tables or sims
+const aheadOf = k => D[k]?.next ? [...matchesOf(k), ...D[k].next] : matchesOf(k);
 // A best-of-three already won 2–0 leaves ESPN's "if necessary" game 3 on the schedule: it isn't played, so it goes
 // (from Today, club cards, schedules and the simulation's fixtures alike)
 function dropDecided(ms) {
@@ -497,7 +499,7 @@ function nextMatch(id) {
   let best = null;
   for (const k of ALL) {
     const i = D[k]?.teams.findIndex(t => t.id === id); if (i == null || i < 0) continue;
-    const m = matchesOf(k).find(m => (m.h === i || m.a === i) && !isPlayed(m) && m.st !== 'canc' && m.st !== 'ppd');
+    const m = aheadOf(k).find(m => (m.h === i || m.a === i) && !isPlayed(m) && m.st !== 'canc' && m.st !== 'ppd');
     if (m && (!best || kickAt(m) < kickAt(best.m))) best = { k, i, m };
   }
   return best;
@@ -627,7 +629,7 @@ function nextBlock(id, home) {
 // lost hollow), a line for today, then the next five matches as bars as tall as the chance to win; the last result below
 function seasonStrip(t, k) {
   const L = D[k], i = L.teams.findIndex(x => x.id === t.id); if (i < 0) return '';
-  const ms = matchesOf(k).filter(m => m.h === i || m.a === i).sort((a, b) => a.t.localeCompare(b.t));
+  const ms = aheadOf(k).filter(m => m.h === i || m.a === i).sort((a, b) => a.t.localeCompare(b.t));
   const res = m => { const me = m.h === i, f = me ? m.hs : m.as, g = me ? m.as : m.hs; if (m.so) return (me ? m.so[0] > m.so[1] : m.so[1] > m.so[0]) ? 'W' : 'L'; return f > g ? 'W' : f < g ? 'L' : 'D'; };
   const played = ms.filter(isPlayed), next = ms.filter(m => !isPlayed(m) && m.st !== 'canc' && m.st !== 'ppd' && m.st !== 'live').slice(0, 5);
   if (!played.length && !next.length) return '';
@@ -1183,7 +1185,7 @@ let sheetReturn = null;
 let sheetCtx = null;
 
 function matchSheet(k, id) {
-  const L = D[k], m = matchesOf(k).find(x => x.id === id); if (!m) return;
+  const L = D[k], m = aheadOf(k).find(x => x.id === id); if (!m) return;
   sheetCtx = { type: 'match', k, id };
   const H = L.teams[m.h], A = L.teams[m.a], played = isPlayed(m), live = m.st === 'live';
   const when = new Date(m.t).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
@@ -1375,7 +1377,7 @@ function scheduleOf(id, home) {
   const all = [];
   for (const k of ALL) {
     const j = D[k]?.teams.findIndex(t => t.id === id); if (j == null || j < 0) continue;
-    for (const m of matchesOf(k)) if ((m.h === j || m.a === j) && m.st !== 'canc') all.push([k, m]);
+    for (const m of aheadOf(k)) if ((m.h === j || m.a === j) && m.st !== 'canc') all.push([k, m]);
   }
   all.sort((a, b) => a[1].t.localeCompare(b[1].t));
   const row = ([k, m]) => matchRow(k, m, { showLeague: k !== home, withDay: true });

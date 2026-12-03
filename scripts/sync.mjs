@@ -40,8 +40,11 @@ function mergeSeason(prev, next) {
   return next;
 }
 
+// US leagues from October: next season's schedule too, so a club's next match shows before the new year (L.next)
+const nextToo = k => !LEAGUES[k].euro && !LEAGUES[k].split && !LEAGUES[k].ko && today.getUTCMonth() >= 9;
+
 async function fetchAll() {
-  for (const k of Object.keys(LEAGUES)) for (const season of LEAGUES[k].intl && LEAGUES[k].track ? [currentSeason(k), currentSeason(k) + 1] : [currentSeason(k)]) {
+  for (const k of Object.keys(LEAGUES)) for (const season of LEAGUES[k].track && (LEAGUES[k].intl || nextToo(k)) ? [currentSeason(k), currentSeason(k) + 1] : [currentSeason(k)]) {
     const f = fileOf(k, season), prev = read(f);
     try {
       let days;
@@ -178,7 +181,13 @@ async function publish() {
       // keeps the frozen predictions (internationals: each year's file; its match objects were updated in place)
       if (intl) for (const [f, part] of parts) fs.writeFileSync(f, JSON.stringify(part));
       else fs.writeFileSync(file, JSON.stringify(S));
-      const L = { key: k, season: intl ? ed ?? season : season, ...(tour ? { tour: tourName(tour) } : {}), updated: index.updated, teams, base, ucl: fit.base.ucl, P: Pm, model: { ...P, shots: sm, test: params[pl]?.byLeague?.[k] }, matches };
+      // next season's fixtures (US leagues, before the new year): shown as next matches only, never in the table or sims
+      const NS = !intl && nextToo(k) && read(fileOf(k, season + 1));
+      const next = (NS?.matches || []).filter(m => m.st === 'pre' && idx[m.h] != null && idx[m.a] != null).map(m => {
+        const [lh, la] = rates(fit, { ...m, lg: bk }, elo.R, P);
+        return { id: m.id, t: m.t, h: idx[m.h], a: idx[m.a], st: m.st, lh: +lh.toFixed(3), la: +la.toFixed(3), ...(m.tv ? { tv: m.tv } : {}) };
+      });
+      const L = { key: k, season: intl ? ed ?? season : season, ...(next.length ? { next } : {}), ...(tour ? { tour: tourName(tour) } : {}), updated: index.updated, teams, base, ucl: fit.base.ucl, P: Pm, model: { ...P, shots: sm, test: params[pl]?.byLeague?.[k] }, matches };
       fs.writeFileSync(`web/data/${k}.json`, JSON.stringify(L));
       index.leagues[k] = { teams: teams.length, matches: matches.length, played: matches.filter(m => m.hs != null && m.st !== 'live').length };
       report.push(`${k}: published ${teams.length} clubs, ${matches.length} matches, market weight ${mktW}`);
