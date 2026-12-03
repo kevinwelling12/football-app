@@ -1,10 +1,11 @@
 // Runs season simulations off the main thread. Message in: {id, L, entries, sims, favs}; out: {id, sim, status, scen}.
 import { prepare, simulate } from './sim.js';
 import { statuses, scenarios } from './clinch.js';
-import { LEAGUES } from './leagues.js';
+import { LEAGUES, useSeason } from './leagues.js';
 
 self.onmessage = e => {
-  const { id, L, entries, sims, live, favs = [] } = e.data, rules = LEAGUES[L.key];
+  const { id, L, entries, sims, live, favs = [] } = e.data;
+  useSeason(L.key, L.season); const rules = LEAGUES[L.key];
   const focus = L.teams.map((t, i) => (favs.includes(t.id) ? i : -1)).filter(i => i >= 0);
   try {
     const matches = prepare(L, entries, live);

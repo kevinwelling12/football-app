@@ -71,3 +71,24 @@ test('the simulation orders a finished table like the table, head-to-head includ
     }
   }
 });
+
+test('MLS 2027 sprint season: eight playoff places a conference, four hosts, one champion', async () => {
+  const { LEAGUES, useSeason } = await import('../web/leagues.js');
+  useSeason('mls', 2027);
+  const rules = LEAGUES.mls;
+  // two conferences of 15, each club plays its 14 conference opponents once, nothing played yet
+  const teams = Array.from({ length: 30 }, (_, i) => ({ n: 'Club ' + i, s: 'C' + i, A: 1 + (i % 7) / 20, D: 1, g: i < 15 ? 'Eastern' : 'Western' }));
+  const ms = []; let k = 0;
+  for (let h = 0; h < 30; h++) for (let a = h + 1; a < 30; a++) if (teams[h].g === teams[a].g) ms.push({ id: 'm' + k, t: day(k++ % 80), h: (h + a) % 2 ? h : a, a: (h + a) % 2 ? a : h, st: 'pre', lh: 1.4, la: 1.1 });
+  assert.equal(ms.length, 210);
+  const L = { key: 'mls', teams, matches: ms, base: [1.5, 1.2], P: { rho: 0, drawK: 1, mktW: 0 } };
+  const sim = simulate(L, rules, ms, { sims: 400 });
+  const sum = (f, from, to) => sim.teams.slice(from, to).reduce((s, t) => s + f(t), 0);
+  for (const [from, to] of [[0, 15], [15, 30]]) {
+    assert.ok(Math.abs(sum(t => t.zone.po, from, to) - 8) < 1e-9);
+    assert.ok(Math.abs(sum(t => t.zone.home, from, to) - 4) < 1e-9);
+    assert.ok(Math.abs(sum(t => t.rounds.final, from, to) - 1) < 1e-9); // one conference champion each
+  }
+  assert.ok(Math.abs(sum(t => t.zone.shield, 0, 30) - 1) < 1e-9);
+  assert.ok(Math.abs(sum(t => t.rounds.champ, 0, 30) - 1) < 1e-9);
+});

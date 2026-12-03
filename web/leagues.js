@@ -48,6 +48,19 @@ export const LEAGUES = {
     ],
     playoffs: { type: 'mls' },
     columns: ['po', 'bye', 'shield', 'champ'],
+    // 2027 Sprint Season (mlssoccer.com, 2026-10-29): 14 matches against the conference, Feb 19 to May 8; top eight per
+    // conference into a single-elimination bracket, MLS Cup on Memorial Day weekend. The round-by-round format isn't
+    // announced: modelled as USL's bracket (1v8, 4v5, 2v7, 3v6, single matches with extra time and penalties, the
+    // better record hosts), so the top four host Round One. Applied by useSeason when the data's season is 2027.
+    seasons: { 2027: {
+      zones: [
+        { key: 'shield', label: "Supporters' Shield", short: 'Shield', from: 1, to: 1, scope: 'all', tone: 'gold' },
+        { key: 'home', label: 'Home in Round One (top 4)', short: 'Top 4', from: 1, to: 4, scope: 'group', tone: 'good' },
+        { key: 'po', label: 'Playoffs (top 8)', short: 'Top 8', from: 1, to: 8, scope: 'group', tone: 'ok' },
+      ],
+      playoffs: { type: 'usl' },
+      columns: ['po', 'home', 'shield', 'champ'],
+    } },
   },
   nwsl: {
     name: 'NWSL', short: 'NWSL', tag: 'NWSL', region: 'USA', color: '#F15BB5',
@@ -204,3 +217,6 @@ export const KIT = {
   'Portland Timbers': ['#00482B', '#fff', '#D69A00'], 'Portland Thorns FC': ['#000', '#fff', '#C8102E'], 'United States': ['#0A3161', '#fff', '#B31942'],
 };
 export const zoneScope = z => z.scope || 'all';
+// A league whose format changes by season (MLS 2027): its season's rules over the defaults. Called once a league's data
+// is loaded, in the page and in the worker. shortcut: changes LEAGUES in place, so one page holds one season per league.
+export const useSeason = (k, season) => Object.assign(LEAGUES[k], LEAGUES[k]?.seasons?.[season] || {});

@@ -1,5 +1,5 @@
 // Football: page shell, data, live scores, views. Views are plain template strings rendered into #view.
-import { LEAGUES, ORDER, MAIN, FAVORITES, FAV_NATIONS, KIT, CUPS, INTL, ALL } from './leagues.js';
+import { LEAGUES, ORDER, MAIN, FAVORITES, FAV_NATIONS, KIT, CUPS, INTL, ALL, useSeason } from './leagues.js';
 import { prepare, standings, isPlayed, regular, simulate, decidedWinner, matchWinner } from './sim.js';
 import { matchGrid, outcomes, liveGrid, marketProbs, grid as dcGrid, advance, W } from './engine.js';
 import { statuses, scenarios as scenFor, describe } from './clinch.js';
@@ -128,7 +128,7 @@ async function loadData() {
   await Promise.all(ALL.map(async k => { try {
     const r = await fetch(`data/${k}.json`, { cache: 'no-cache' });
     if (r.ok) {
-      const L = await r.json(); L.byId = new Map(L.matches.map(m => [m.id, m])); if (LEAGUES[k].intl) for (const t of L.teams) t.nat = LEAGUES[k].intl; D[k] = L;
+      const L = await r.json(); L.byId = new Map(L.matches.map(m => [m.id, m])); if (LEAGUES[k].intl) for (const t of L.teams) t.nat = LEAGUES[k].intl; useSeason(k, L.season); D[k] = L;
       // a published final wins over the last live score polled before it (finished matches are no longer polled)
       for (const m of L.matches) if (isPlayed(m)) delete LIVE[k]?.[m.id];
     }
