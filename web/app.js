@@ -980,7 +980,7 @@ function viewScenarios(k) {
     // club's last way to stay alive: already proven out of every other place it could play for)
     .filter(x => x.zone && (fav.has(x.team.id) || (Object.keys(x.s.clinch).length && x.p > 0.02) || (Object.keys(x.s.elim).length && (x.p > 0.03
       || (x.zone.tone !== 'bad' && x.zone.tone !== 'warn' && rules.zones.every(z => z === x.zone || z.tone === 'bad' || z.tone === 'warn' || R.status[z.key]?.[x.t] === 'out'))))))
-    .sort((a, b) => (fav.has(b.team.id) - fav.has(a.team.id)) || rules.zones.indexOf(a.zone) - rules.zones.indexOf(b.zone) || b.p - a.p);
+    .sort((a, b) => L.byId.get(a.s.match).t.localeCompare(L.byId.get(b.s.match).t) || rules.zones.indexOf(a.zone) - rules.zones.indexOf(b.zone) || b.p - a.p);
   html += `<div class="section"><h2>This round</h2></div>`;
   if (items.length) {
     html += '<div class="card row-gap">' + items.map(x => {
