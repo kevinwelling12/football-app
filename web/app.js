@@ -974,6 +974,22 @@ function viewScenarios(k) {
   const L = D[k], rules = LEAGUES[k], R = SIM[k]?.sim ? SIM[k] : null; if (!R) return '<div class="spinner">Working out scenarios…</div>';
   const fav = favIds(), S = R.sim;
   let html = '';
+  // Live: current scores as finals, proven again (exact, ~6 ms, so no worker): what would be settled if they ended now
+  const ms = matchesOf(k), liveNow = regular(ms).filter(m => m.st === 'live' && m.hs != null), live = liveNow.length && ui.tableMode !== 'now';
+  if (liveNow.length) html += `<div class="section"><h2>${live ? 'If it ends like this' : 'This round'}</h2><span class="toggle">${[['now', 'Now'], ['live', '<span class="live-dot"></span>Live']].map(([m, n]) => `<button data-tmode="${m}" class="${(m === 'live') === !!live ? 'on' : ''}">${n}</button>`).join('')}</span></div>`;
+  if (live) {
+    const end = statuses(L, rules, ms.map(m => (m.st === 'live' && m.hs != null ? { ...m, st: 'ft' } : m)));
+    const playing = new Map(liveNow.flatMap(m => [[m.h, m], [m.a, m]]));
+    const rows = rules.zones.flatMap(z => Object.entries(end[z.key] || {}).filter(([t, v]) => R.status[z.key]?.[t] !== v).map(([t, v]) => ({ t: +t, v, z })))
+      .sort((a, b) => fav.has(L.teams[b.t].id) - fav.has(L.teams[a.t].id) || rules.zones.indexOf(a.z) - rules.zones.indexOf(b.z));
+    html += rows.length ? '<div class="card row-gap">' + rows.map(({ t, v, z }) => {
+      const team = L.teams[t], m = playing.get(t), bad = z.tone === 'bad';
+      const score = m ? `${m.h === t ? m.hs : m.as}–${m.h === t ? m.as : m.hs} ${m.h === t ? 'vs' : 'at'} ${esc(L.teams[m.h === t ? m.a : m.h].s)}, ${esc(liveLabel(m, ''))}` : 'not playing';
+      return `<div class="scen"><h3>${crest(team)}${esc(team.s)}${fav.has(team.id) ? ' <span class="faint">★</span>' : ''}</h3>
+        <ul><li><span class="k ${v === 'in' ? 'in' : 'out'}">${v === 'in' ? (bad ? 'DOWN' : 'IN') : (bad ? 'SAFE' : 'OUT')}</span><span>${esc(z.label)} · ${score}</span></li></ul></div>`;
+    }).join('') + '</div>' : '<div class="card empty">Nothing would be decided at these scores.</div>';
+    html += '<p class="note">Live scores counted as finals, then proven the same way as clinched places.</p>';
+  }
   // this round
   const items = R.scen.map(x => ({ ...x, team: L.teams[x.t], zone: rules.zones.find(z => z.key === x.z), p: S.teams[x.t].zone[x.z] }))
     // worth showing: your clubs, a clinch that's in play, or an elimination that would matter (any chance left, or the
@@ -981,7 +997,7 @@ function viewScenarios(k) {
     .filter(x => x.zone && (fav.has(x.team.id) || (Object.keys(x.s.clinch).length && x.p > 0.02) || (Object.keys(x.s.elim).length && (x.p > 0.03
       || (x.zone.tone !== 'bad' && x.zone.tone !== 'warn' && rules.zones.every(z => z === x.zone || z.tone === 'bad' || z.tone === 'warn' || R.status[z.key]?.[x.t] === 'out'))))))
     .sort((a, b) => L.byId.get(a.s.match).t.localeCompare(L.byId.get(b.s.match).t) || rules.zones.indexOf(a.zone) - rules.zones.indexOf(b.zone) || b.p - a.p);
-  html += `<div class="section"><h2>This round</h2></div>`;
+  if (live || !liveNow.length) html += `<div class="section"><h2>This round</h2></div>`; // with the Now/Live toggle up top, it carries the heading
   if (items.length) {
     html += '<div class="card row-gap">' + items.map(x => {
       const m = L.byId.get(x.s.match), opp = L.teams[m.h === x.t ? m.a : m.h];
