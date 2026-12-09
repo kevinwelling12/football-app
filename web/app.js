@@ -13,7 +13,7 @@ const D = {}, SIM = {}, LIVE = {};
 let TRAITS = {}, AFF = null, PLAYERS = {}, PAFF = null;
 const SIMS = 10000;
 let route = { tab: 'today', lg: localGet('lg'), sub: (localGet('sub') || 'table').replace(/^odds$/, 'table'), club: null };
-const ui = { qlg: localGet('qlg') || '', pqlg: localGet('pqlg') || '', tableMode: 'now', tchance: {}, ratingsLg: 'eur', week: {}, more: {}, tday: null };
+const ui = { qlg: localGet('qlg') || '', pqlg: localGet('pqlg') || '', tableMode: 'live', tchance: {}, ratingsLg: 'eur', week: {}, more: {}, tday: null };
 // domestic leagues before the UEFA cups: a club belongs to its own league (Real Madrid is La Liga, Aston Villa the
 // Premier League); a cup only claims clubs from leagues the app doesn't show (Celtic, Benfica)
 const HOME_ORDER = [...ORDER.filter(k => !LEAGUES[k].cup), ...ORDER.filter(k => LEAGUES[k].cup)];
