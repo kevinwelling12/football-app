@@ -336,9 +336,9 @@ tr.zl td { border-top: 0; padding-top: 3px; padding-bottom: 3px; }
 tr.zl span { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--faint); }
 tr.zl span::before { content: ""; flex: 1; border-top: 1px dashed var(--faint); }
 tr.zl + tr td { border-top-color: transparent; }
-tr.kit td { background: var(--kit); color: var(--ink); font-weight: 700; border-top-color: transparent; padding-top: 12px; padding-bottom: 12px; }
+tr.kit td { background: var(--kit); color: var(--ink); font-weight: 700; border-top-color: transparent; position: relative; /* all cells alike: positioned cells (pos, pct) paint the collapsed border edge differently, leaving notches */ padding-top: 12px; padding-bottom: 12px; }
 tr.kit td.pos, tr.kit td.gd, tr.kit td.pct.lo { color: color-mix(in srgb, var(--ink) 85%, transparent); }
-tr.kit .ctag { color: inherit; background: rgba(0,0,0,.18); }
+tr.kit .ctag[class] { color: inherit; background: rgba(0,0,0,.18); }
 tr.kit td.club span { font-weight: 700; }
 tr.kit + tr td { border-top-color: transparent; }
 
@@ -350,7 +350,7 @@ tr.kit + tr td { border-top-color: transparent; }
 .hero h2 { margin: 0; font-size: clamp(24px, 7.4vw, 32px); font-weight: 800; font-stretch: 110%; letter-spacing: -.02em; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hero-id > div { min-width: 0; }
 .hero .small { opacity: .88; margin-top: 4px; }
-.hero .ctag { color: inherit; background: rgba(0,0,0,.18); }
+.hero .ctag[class] { color: inherit; background: rgba(0,0,0,.18); }
 .hero .star, .hero .star.on { color: inherit; }
 .hero .csub { margin: 16px 0 0; background: rgba(0,0,0,.2); }
 .hero .csub button { color: inherit; opacity: .8; }
