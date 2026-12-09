@@ -338,7 +338,7 @@ tr.zl span::before { content: ""; flex: 1; border-top: 1px dashed var(--faint); 
 tr.zl + tr td { border-top-color: transparent; }
 tr.kit td { background: var(--kit); color: var(--ink); font-weight: 700; border-top-color: transparent; position: relative; /* all cells alike: positioned cells (pos, pct) paint the collapsed border edge differently, leaving notches */ padding-top: 12px; padding-bottom: 12px; }
 tr.kit td.pos, tr.kit td.gd, tr.kit td.pct.lo { color: color-mix(in srgb, var(--ink) 85%, transparent); }
-tr.kit .ctag[class] { color: inherit; background: rgba(0,0,0,.18); }
+tr.kit .ctag[class], tr.kit .live-pill { color: inherit; background: rgba(0,0,0,.18); }
 tr.kit td.club span { font-weight: 700; }
 tr.kit + tr td { border-top-color: transparent; }
 
