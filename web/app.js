@@ -766,7 +766,8 @@ function viewBracket(k) {
 }
 
 function viewMatches(k) {
-  const ms = matchesOf(k).filter(m => m.st !== 'canc');
+  // next season's fixtures too (US leagues before the new year, sync L.next), so the new schedule is a week away
+  const ms = aheadOf(k).filter(m => m.st !== 'canc');
   if (!ms.length) return '<div class="empty">No matches yet.</div>';
   // weeks (Monday-Sunday); start on the week with the next match
   const wk = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };
