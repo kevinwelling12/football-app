@@ -63,10 +63,14 @@ export { parseEvent, teamRecord };
 // Domestic cups ask for whole calendar years ('2026' answers every match that year; a European season spans two).
 export async function fetchSeason(key, season, { concurrency = 8, days } = {}) {
   const L = LEAGUES[key];
+  // calendar-year leagues (MLS, NWSL, USL): the whole year too, since ESPN's calendar can miss a match day
+  // (NWSL 2027 left out Sunday 15 August and its two matches); a failed year request falls back to the calendar
+  const year = !days && !L.ko && !L.intl && !L.euro && !L.split;
   days = days || (L.ko || L.intl ? (L.euro ? [`${season}`, `${season + 1}`] : [`${season}`]) : await seasonDays(key, season));
+  if (year && days.length) days = [...days, `${season}`];
   const teams = {}, byId = new Map();
   await pool(days, concurrency, async day => {
-    const d = await scoreboard(key, day); if (!d) return;
+    const d = await scoreboard(key, day).catch(e => { if (year && day === `${season}`) return null; throw e; }); if (!d) return;
     for (const e of d.events || []) {
       if (!L.intl && e.season?.year && e.season.year !== season) continue;
       const p = parseEvent(e); if (!p) continue;
