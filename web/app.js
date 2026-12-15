@@ -884,7 +884,7 @@ function chanceCell(k, i, c) {
   const rules = LEAGUES[k], R = SIM[k], T = R.sim.teams[i];
   const isZone = rules.zones.some(z => z.key === c), champ = c === 'champ' ? champion(k) : null;
   const p = isZone ? T.zone[c] : T.rounds[c] ?? 0, status = isZone ? R.status[c]?.[i] : champ != null ? (champ === i ? 'in' : 'out') : postOut(k, i) ? 'out' : null;
-  return `<td class="pct${!status && (p < 0.05) ? ' lo' : ''}"${p != null && !status ? ` style="--p:${Math.min(1, Math.max(0, p)).toFixed(3)}"` : ''}>${pct(p, status)}</td>`;
+  return `<td class="pct${!status && (p < 0.05) ? ' lo' : ''}">${pct(p, status)}</td>`;
 }
 
 const colLabel = (rules, key) => rules.zones.find(z => z.key === key)?.short || { champ: 'Win', up: 'Up' }[key] || key;

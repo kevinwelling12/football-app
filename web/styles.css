@@ -398,7 +398,9 @@ tr.kit .muted, tr.kit .faint, tr.kit td.d30 span, tr.kit .move { color: color-mi
 /* ================================================================ Daylight layer */
 /* Daylight (2026-12-15, Kevin picked it from broadcast-style mockups, after Apple TV's MLS graphics): always light,
    white panels on cool grey, dark type, one family (Hanken Grotesk, OFL, web/fonts). Team colour shrinks to thin
-   rules; odds are mirrored bars from the middle; the table's chance column carries a thin bar. */
+   rules; odds are mirrored bars from the middle; the table's chance column carries a thin bar.
+   Same day, Kevin: "the little color bars are such an AI fingerprint". So no bars or rules at all now (see the end):
+   crests carry the team colour, and odds and chances are plain numbers. */
 @font-face { font-family: 'Hanken Grotesk'; font-style: normal; font-weight: 400 800; font-display: swap; src: url(fonts/HankenGrotesk.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: 'Hanken Grotesk'; font-style: normal; font-weight: 400 800; font-display: swap; src: url(fonts/HankenGrotesk-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 :root, :root:not([data-theme="dark"]) {
@@ -457,8 +459,6 @@ tr.kit td:first-child { box-shadow: inset 4px 0 0 var(--kit); }
 tr.kit td.pos, tr.kit td.gd, tr.kit td.pct.lo, tr.kit .muted, tr.kit .faint, tr.kit td.d30 span, tr.kit .move { color: var(--muted); }
 tr.kit .ctag[class], tr.kit .live-pill { color: var(--muted); background: var(--card2); }
 td.pct { width: 64px; min-width: 56px; font-weight: 700; font-size: 15px; }
-td.pct[style] { padding-bottom: 13px; background-image: linear-gradient(var(--fg), var(--fg)), linear-gradient(var(--line), var(--line)); background-repeat: no-repeat;
-  background-position: right 14px bottom 6px; background-size: calc((100% - 19px) * var(--p, 0)) 3px, calc(100% - 19px) 3px; }
 td.pct.lo { color: var(--faint); font-weight: 500; font-size: 14px; }
 tr.zl span { color: var(--muted); } tr.zl span::before { border-top: 1px solid var(--fg); }
 /* your team's page and match sheet: white heads with the team colour as a rule on the left */
@@ -475,3 +475,16 @@ tr.zl span { color: var(--muted); } tr.zl span::before { border-top: 1px solid v
 .csub button.on { background: var(--card); box-shadow: 0 1px 0 var(--line); }
 .scrim { background: rgba(20, 24, 29, .35); }
 .ptr { box-shadow: 0 2px 8px rgb(20 24 29 / .15); }
+/* no bars (Kevin, 2026-12-15): no colour rules, stripes or mini bar charts anywhere; the crest is the colour, numbers say the rest */
+.slab .sl-num { box-shadow: none; padding-bottom: 0; }
+.pbar, .tri, .stakes { display: none; }
+.mprob { width: auto; }
+.mprob .lead { font-size: 14px; font-weight: 600; color: var(--fg); }
+.tri-labels { padding-top: 8px; font-size: 14px; }
+.nextm .tri-labels { padding-top: 12px; }
+td.pos::before, .legend span::before { display: none; }
+tr.kit td { background-color: var(--card2); }
+tr.kit td:first-child { box-shadow: none; }
+.hero, .sheet-kit, .cchip.on[style] { box-shadow: none; }
+.strip .now { background: var(--line2); }
+.strip .f:first-of-type u { background: var(--fg); }
