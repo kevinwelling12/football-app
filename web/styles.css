@@ -394,3 +394,66 @@ tr.kit .muted, tr.kit .faint, tr.kit td.d30 span, tr.kit .move { color: color-mi
 .field.act.danger { color: var(--bad); }
 .field.act:active { background: var(--card2); }
 .field > span:last-child:not(:first-child) { text-align: right; }
+
+/* ================================================================ Scarf layer (2026-12-15, trial on the scarf branch) */
+/* Your teams as knitted bar scarves in their kit colours: a solid panel with the name, the bars at the end, a fringe at
+   each end. Terrace grey by day, the same terrace at night in dark mode. The lettering is one variable pair, --display for
+   names, titles and numbers and --font for text, while Kevin tries typefaces (the preview has a switcher). */
+:root {
+  --bg: #16181B; --card: #202328; --card2: #2A2E34; --line: #2C3036; --line2: #3A3F46;
+  --fg: #EEF0F2; --muted: #A0A7B0; --faint: #8A919A;
+  --good: #6FCF97; --ok: #7DB4E6; --warn: #F2B84B; --bad: #FF7B6B; --gold: #E8C15A; --live: #FF7B6B;
+  --radius: 4px;
+  --font: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --display: "Bricolage Grotesque", -apple-system, BlinkMacSystemFont, sans-serif;
+  --display-w: 800; --display-track: -.02em;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #E4E6E9; --card: #F2F3F5; --card2: #D8DCE0; --line: #CDD1D6; --line2: #B9BEC5;
+    --fg: #1A1D21; --muted: #545B65; --faint: #5E656F;
+    --good: #0B6B40; --ok: #1F5F9E; --warn: #8A5A00; --bad: #B32A18; --gold: #7A5E00; --live: #B32A18;
+  }
+}
+body { font-family: var(--font); }
+h1, .section h2, .slab .sl-name, .hero h2, .sheet-title, .nextm .nm-opp, .block > h4,
+.score, .vs .mid, .big-num, .stat b, .slab .sl-num, .nextm .nm-num, td.pts, td.pct:not(.lo) {
+  font-family: var(--display); font-weight: var(--display-w); font-stretch: normal; letter-spacing: var(--display-track);
+}
+h1 { font-size: 34px; line-height: 1; }
+.section h2 { font-size: 21px; color: var(--fg); line-height: 1.1; }
+.block > h4 { font-size: 17px; color: var(--fg); }
+.score { font-size: 20px; } .vs .mid { font-size: 40px; } .big-num { font-size: 26px; } .stat b { font-size: 28px; }
+td.pts { font-size: 16px; } td.pct:not(.lo) { font-size: 16px; }
+th { border-bottom: 2px solid var(--fg); color: var(--muted); }
+.card, .bx, .chip, .cchip, .jump button, .csub, .toggle, .btn { border-radius: var(--radius); }
+.csub button, .toggle button { border-radius: 3px; }
+.tabbar a { font-family: var(--display); font-weight: var(--display-w); letter-spacing: var(--display-track); font-size: 16px; }
+/* Today: scarves */
+.slabs { margin: 0; gap: 10px; padding: 0 12px; }
+.club-card.slab { position: relative; border-radius: 0 !important; box-shadow: none; padding: 16px 70px 16px 16px; color: var(--ink);
+  --bars: 56px;
+  background:
+    repeating-linear-gradient(0deg, rgb(0 0 0 / .09) 0 2px, transparent 2px 5px),
+    linear-gradient(var(--kit), var(--kit)) left / calc(100% - var(--bars)) 100% no-repeat,
+    repeating-linear-gradient(90deg, var(--stripe) 0 14px, var(--kit) 14px 28px) right / var(--bars) 100% no-repeat; }
+.club-card.slab::before, .club-card.slab::after { content: ""; position: absolute; top: 5px; bottom: 5px; width: 12px; background: repeating-linear-gradient(to bottom, var(--kit) 0 4px, transparent 4px 8px); }
+.club-card.slab::before { left: -12px; } .club-card.slab::after { right: -12px; }
+.slab .sl-name { font-size: 26px; line-height: 1.05; }
+.slab .sl-name b { font-weight: inherit; }
+.slab .sl-num { font-size: 36px; }
+.slab .sl-num small, .nextm .nm-num small { font-family: var(--font); font-weight: 500; letter-spacing: 0; }
+@media (max-width: 420px) { .club-card.slab { --bars: 42px; padding-right: 54px; } .slab .sl-name { font-size: 23px; } .slab .sl-num { font-size: 31px; } }
+@media (min-width: 792px) { .slabs { padding: 0 12px; } }
+/* your team's page and match sheet: the scarf's bars down the right edge */
+.hero, .sheet-kit { box-shadow: none; padding-right: 58px;
+  background:
+    repeating-linear-gradient(0deg, rgb(0 0 0 / .09) 0 2px, transparent 2px 5px),
+    linear-gradient(var(--kit), var(--kit)) left / calc(100% - 42px) 100% no-repeat,
+    repeating-linear-gradient(90deg, var(--stripe) 0 14px, var(--kit) 14px 28px) right / 42px 100% no-repeat; }
+.sheet-kit { padding-right: 42px; }
+.hero h2 { font-size: clamp(26px, 8vw, 34px); }
+/* tables: your row in its kit colour, with a scarf swatch at the start */
+tr.kit td.pos { box-shadow: inset 8px 0 0 var(--stripe); padding-left: 16px; }
+tr.kit td.pos::before { display: none; }
+.cchip.on[style] { box-shadow: inset 4px 0 0 var(--stripe); }

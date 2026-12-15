@@ -528,7 +528,7 @@ function clubCard(k, i, mine = []) {
   const num = champion(k) === i ? ['✓', 'Champions', ' tick'] : hl ? [pctTxt(hl.p), hl.label, ''] : thr != null ? [pctTxt(nm.m.h === nm.i ? thr : 1 - thr), 'To go through', ''] : null;
   const kit = KIT[t.n];
   // a slab in the team's kit colours (Today, a match coming): name and next match left, the number in doubt right
-  if (kit && nm) return `<a class="club-card slab" href="#/clubs/${slugOf(t)}" style="--kit:${kit[0]};--ink:${kit[1]};--edge:${kit[2] || kit[0]}">
+  if (kit && nm) return `<a class="club-card slab" href="#/clubs/${slugOf(t)}" style="--kit:${kit[0]};--ink:${kit[1]};--edge:${kit[2] || kit[0]};--stripe:${kit[2] || kit[1]}">
     <div><div class="sl-name">${crest(t, 'md', true)}<b>${name}</b></div><div class="sl-next">${nx}</div><div class="sl-last">${st ? `${ord(st.pos)} ${rules.tag}, ${st.pts} pts. ` : ''}${lx ? `${{ W: 'Won', D: 'Drew', L: 'Lost' }[r]} ${lx}` : ''}</div></div>
     ${num ? `<div class="sl-num${num[2]}">${num[0]}<small>${esc(num[1])}</small></div>` : '<div></div>'}</a>`;
   return `<a class="club-card" href="#/clubs/${slugOf(t)}">${crest(t, 'lg')}<div><div class="cc-top"><b>${name}</b> ${rules.intl ? '' : `<span class="faint small">${LEAGUES[k].tag}</span> `}<span class="meta">${where}</span></div><div class="meta">${nx}</div>${lx ? `<div class="meta faint"><span class="res ${r}">${r}</span> ${lx}</div>` : ''}</div>
@@ -1095,7 +1095,7 @@ function viewClubs() {
   let html = '';
   if (my.length) {
     const sel = my.find(c => slugOf(c.t) === route.club) || my[0];
-    const kit = KIT[sel.t.n], kst = kit ? ` style="--kit:${kit[0]};--ink:${kit[1]};--edge:${kit[2] || kit[0]}"` : '';
+    const kit = KIT[sel.t.n], kst = kit ? ` style="--kit:${kit[0]};--ink:${kit[1]};--edge:${kit[2] || kit[0]};--stripe:${kit[2] || kit[1]}"` : '';
     html += `<nav class="club-chips">${my.map(c => `<a class="cchip ${c === sel ? 'on' : ''}" href="#/clubs/${slugOf(c.t)}"${c === sel ? kst : ''}>${crest(c.t, '', c === sel && kit ? true : dark())}<span>${esc(clubLabel(c.t, my))}</span></a>`).join('')}</nav>
       <div class="card club-page${kit ? ' kitted' : ''}"${kst}>${clubBody(sel.k, sel.i, true)}</div>`;
   } else html += `<div class="card"><div class="empty">No clubs followed yet: tap ☆ on any club.</div></div>`;
@@ -1126,7 +1126,7 @@ function viewExplore() {
 // Elo points and in places on this list (rating 30 days ago, e30, from the sync; a club with no rating then counts at
 // today's). mixed: several leagues on one scale (a League column instead of Goals ±).
 // a table row of one of your teams in its kit colours: [class, style attribute]
-const kitRow = t => { const kit = favIds().has(t.id) && KIT[t.n]; return kit ? [' kit', ` style="--kit:${kit[0]};--ink:${kit[1]}"`, true] : ['', '', dark()]; };
+const kitRow = t => { const kit = favIds().has(t.id) && KIT[t.n]; return kit ? [' kit', ` style="--kit:${kit[0]};--ink:${kit[1]};--stripe:${kit[2] || kit[1]}"`, true] : ['', '', dark()]; };
 function eloTable(rows, mixed, max = rows.length) {
   const fav = favIds();
   // expected goal difference a match against an average side in the club's league (from the attack/defence fit)
@@ -1216,7 +1216,7 @@ function matchSheet(k, id) {
   const fav = favIds(), mine = fav.has(H.id) ? H : fav.has(A.id) ? A : null, kit = mine && KIT[mine.n], kd = kit ? true : dark();
   const top = `<div class="head"><div class="small muted">${LEAGUES[k].name}${m.stage ? ' · ' + esc(m.stage.replace(/-+/g, ' ')) : ''} · ${when}${m.tv ? ' · ' + esc(m.tv) : ''}</div></div>
     <div class="vs"><button class="side" data-club="${k}:${m.h}">${crest(H, 'lg', kd)}${esc(H.s)}</button><div class="mid">${mid}</div><button class="side" data-club="${k}:${m.a}">${crest(A, 'lg', kd)}${esc(A.s)}</button></div>`;
-  let html = kit ? `<div class="sheet-kit" style="--kit:${kit[0]};--ink:${kit[1]};--edge:${kit[2] || kit[0]}">${top}</div>` : top;
+  let html = kit ? `<div class="sheet-kit" style="--kit:${kit[0]};--ink:${kit[1]};--edge:${kit[2] || kit[0]};--stripe:${kit[2] || kit[1]}">${top}</div>` : top;
   // rooting guide (neutral matches only)
   const pf = pullFor(k, m);
   if (pf) html += pf.none ? `<p class="note" style="margin:0 18px 10px;text-align:center">No strong pull: Affinity ${Math.round(pf.ah)} v ${Math.round(pf.aa)}</p>`
