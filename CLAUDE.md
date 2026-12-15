@@ -23,6 +23,7 @@ Used mostly on iPhone/iPad Safari in dark mode: check every change at 375px wide
       app.js             shell, routing (#/today, #/league/<k>/<matches|table|bracket|scenarios|elo|affinity> (table: the Race chances folded in as one picked column, app.js chanceCol, since 2026-12-01; an old /odds link opens it) (elo: the league's clubs by Elo with the 30-day change, app.js eloTable, shared with Explore > Ratings) (bracket: USL, NWSL, MLS play-offs and the three UEFA cups' knockouts; app.js BRACKET), #/clubs/<club-slug>, #/explore), views, sheets
       engine.js          scoreline grids (Dixon-Coles), market blend, live grids, knockout odds, RNG; shared with Node
       sim.js             tables + tiebreakers, season Monte Carlo, post-season brackets (ucl = all three UEFA cups: halves drawn from the seed pairs, 1/2 v 7/8 paths in the quarter-finals, mls, nwsl, usl, efl = Championship promotion, mex)
+      rating.js          neutral match rating, "Either way" (Kevin's pick 2026-12-15; research/match-rating/): quality, closeness, leverage (sim.js fixtures[].lev), importance (fixtures[].ip); app.js ratingOf/koRating, shown on diary rows and the match page
       clinch.js          clinched/eliminated proofs (quick bound, then max-flow) and this-round scenarios
       leagues.js         zones, tiebreakers, playoff formats, colours, ORDER (all thirteen) and MAIN (Kevin's six); `cup` = UEFA cups (a club belongs to its domestic league when shown), default favourites; `seasons` = a season's own rules over the defaults (MLS 2027 Sprint Season: 14 conference matches, top 8 a conference, USL-style bracket), applied by useSeason when data loads (page and worker); MLS 2027-28 (announced 2026-12, July 2027 to May 2028, not built yet): one 30-club table, five divisions of six (Timbers: Northwest with Colorado, RSL, Seattle, San Jose, Vancouver), 34 matches (division home and away, the other 24 once), division table from the 10 division matches only; 16 make the playoffs (five division winners plus the next 11, seeded by the overall table), first round and quarter-finals two-legged, semi-finals and MLS Cup single matches at the higher seed, the aggregate tiebreak still to be announced; from October the sync also publishes next season's MLS/NWSL/USL fixtures as `next` (app.js aheadOf: next matches, schedule, season strip, match sheet, the league's Matches tab (weeks run on into next season); never tables or sims)
       espn.js            ESPN event -> match record (sync scripts and live polling share it)
@@ -127,3 +128,11 @@ The match sheet shows the swings as "What's at stake".
 - Clinched/eliminated must be proven, never inferred from simulations (simulations may only rule a proof out).
 - Kevin started following closely with the 2026 World Cup; don't judge clubs or players by whether he's heard of them.
 - "Ship it" = commit, push to main (Pages deploys main) without asking.
+
+## Match rating (web/rating.js, research/match-rating/README.md)
+Neutral: no Affinity, no favourite clubs. Four parts scaled 0-100 against 2017-18 to 2025-26 European matches: Quality
+(Elo power mean, p = -8), Closeness (P(margin <= 1)), Swing (leverage: per club and prize, the spread of its chance across
+the three results, summed over every club, less simulation noise), At stake (biggest prize still open per side).
+stake = (Swing + At stake)/2, show = (Quality + Closeness)/2, rating = percentile of 1-(1-stake)(1-show).
+Prize ladder: rating.js PRIZE (leagues), koPrize (knockout ties by ties left, scaled per cup). Upcoming matches only;
+international group matches and cup league phases get none (no simulation). Other Elo pools read on the European scale.

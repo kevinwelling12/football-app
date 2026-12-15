@@ -608,3 +608,13 @@ tr.me td.club span { font-weight: 700; }
 /* Affinity weights in words */
 .wline { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .wline span:last-child { white-space: nowrap; }
+/* neutral match rating (rating.js): a small number on diary rows, a block on the match page */
+.drate { display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 999px; font-size: 12.5px; line-height: 19px; font-weight: 650; color: var(--fg); background: var(--card2); vertical-align: 1px; }
+.mrate-top { display: flex; align-items: center; gap: 14px; margin: 0 22px; padding: 4px 0 14px; border-bottom: 1px solid var(--line); }
+.mrate-top b { font-size: 44px; line-height: 48px; font-weight: 700; letter-spacing: -.02em; }
+.mrate-top span { font-size: 15px; line-height: 22px; color: var(--muted); }
+.mrate-row { display: grid; grid-template-columns: minmax(0, 1fr) 34% 30px; align-items: center; gap: 12px; margin: 0 22px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.mrate-l { font-size: 15px; font-weight: 600; } .mrate-l small { display: block; font-size: 12.5px; font-weight: 400; color: var(--muted); }
+.mrate-bar { height: 6px; border-radius: 3px; background: var(--card2); overflow: hidden; } .mrate-bar i { display: block; height: 100%; border-radius: 3px; background: var(--fg); }
+.mrate-v { text-align: right; font-size: 15px; font-weight: 600; }
+.mrate .note { margin: 10px 22px 0; }

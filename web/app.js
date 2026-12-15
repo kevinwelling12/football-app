@@ -7,6 +7,7 @@ import { parseEvent } from './espn.js';
 import { store, initSync, signIn, signOut } from './store.js';
 import * as AF from './affinity.js';
 import * as PL from './players.js';
+import * as RT from './rating.js';
 
 const $ = s => document.querySelector(s);
 const D = {}, SIM = {}, LIVE = {};
@@ -488,7 +489,7 @@ function diaryRow(x, first, withChance) {
   if (live) when = `<span class="live">${esc(liveLabel(m))}</span>, ${esc(comp)}`;
   else if (played) when = `${esc(comp)}${m.so ? `, ${m.so[0]}–${m.so[1]} on pens` : m.st === 'aet' ? ', after extra time' : ''}`;
   else if (m.st === 'ppd') when = `Postponed, ${esc(comp)}`;
-  else when = `${fmtTime(m.t)}, ${esc(comp)}`;
+  else { const r = ratingOf(k, m); when = `${fmtTime(m.t)}, ${esc(comp)}${r ? `<span class="drate" aria-label="Match rating ${Math.round(r.score)} of 100">${Math.round(r.score)}</span>` : ''}`; }
   let chance = '';
   if (withChance && !played && !live) {
     const p = m.lh ? probsFor(L, m) : m.pk ? { H: m.pk.pH, D: m.pk.pD, A: m.pk.pA } : null;
@@ -1183,11 +1184,12 @@ function throughOf(k, m) {
 // Best-of-three series (MLS Round One): every game has a winner (level after 90 = penalties, a coin flip here), first
 // to two wins. For match m: the home side's chance to win this game and the series, from the series' other games
 // (results so far, the model's chances for the rest).
-function seriesOf(k, m) {
+function seriesOf(k, m, force = null) {
   if (!m.series || isPlayed(m)) return null;
   const x = m.h, y = m.a, L = D[k];
   const games = matchesOf(k).filter(g => g.series && ((g.h === x && g.a === y) || (g.h === y && g.a === x)) && g.st !== 'canc').sort((a, b) => a.t.localeCompare(b.t));
   const pX = g => { // chance x wins game g
+    if (force != null && g.id === m.id) return g.h === x ? force : 1 - force;
     if (isPlayed(g)) { const w = matchWinner(g); return w === x ? 1 : w === y ? 0 : 0.5; }
     const p = probsFor(L, g); if (!p) return 0.5;
     const hx = p.H + p.D / 2; return g.h === x ? hx : 1 - hx;
@@ -1210,6 +1212,78 @@ function seriesOf(k, m) {
   for (const [key, pr] of st) win += pr * ({ '1-0': 0.75, '0-1': 0.25 }[key] ?? 0.5);
   return { game: pX(m), series: win, n: games.findIndex(g => g.id === m.id) + 1 };
 }
+
+// ------------------------------------------------------------------ Neutral match rating (rating.js, "Either way")
+// Upcoming matches only. League matches take leverage and importance from the season simulation (sim.js lev, ip);
+// knockout ties from the chance of going through given each result, at the prize for reaching the next round (by how
+// many ties are left at that stage). Friendlies have no stakes; other matches without a simulation (international
+// groups, a cup's league phase) get no rating.
+const RATED = new Map();
+function ratingOf(k, m) {
+  if (!m || isPlayed(m) || m.st === 'live' || m.st === 'canc' || m.st === 'ppd' || !m.lh) return null;
+  const L = D[k], R = LEAGUES[k], key = `${k}:${m.id}:${SIM[k]?.stamp || ''}:${L.updated || ''}`;
+  if (RATED.has(key)) return RATED.get(key);
+  const H = L.teams[m.h], A = L.teams[m.a], g = gridFor(L, m);
+  let st = null;
+  if (R.friendly) st = { L: 0, I: 0 };
+  else if (m.stage && (R.ko || R.intl || m.leg || ['usl', 'nwsl', 'mls', 'mex'].includes(k) || m.series)) st = koRating(k, m, g);
+  else if (!R.ko && !R.intl) { const f = fixInfo(k, m.id); if (f?.lev != null) st = { L: f.lev, I: f.ip }; }
+  const r = st && H.elo && A.elo ? RT.rate({ Q: RT.quality(H.elo, A.elo), C: RT.closeness(g, W), ...st }) : null;
+  if (r) r.ko = st.through != null;
+  if (RATED.size > 2000) RATED.clear();
+  RATED.set(key, r); return r;
+}
+function koRating(k, m, g) {
+  const suffix = s => (s || '').split('---').pop();
+  const pairs = new Set(aheadOf(k).filter(x => x.stage && suffix(x.stage) === suffix(m.stage)).map(x => [x.h, x.a].sort().join('-')));
+  const prize = RT.koPrize(k, pairs.size), po = outcomes(g), pv = [po.H, po.D, po.A];
+  const res = (h, a) => (h > a ? 0 : h === a ? 1 : 2);
+  // P(home side through) given this match's result, for one leg that settles the tie (single match or second leg)
+  const settle = (g1, lh, la, carry, away, et) => {
+    const t = et ? (r => r.H + r.D / 2)(outcomes(dcGrid(lh / 3, la / 3))) : 0.5, c = [0, 0, 0], n = [0, 0, 0];
+    for (let h = 0; h < W; h++) for (let a = 0; a < W; a++) {
+      const q = g1[h * W + a], d = h + carry[0] - a - carry[1], ag = away ? away[0] - a : 0, o = res(h, a);
+      n[o] += q; c[o] += q * (d > 0 || (d === 0 && ag > 0) ? 1 : d === 0 && ag === 0 ? t : 0);
+    }
+    return c.map((x, o) => (n[o] ? x / n[o] : 0));
+  };
+  let cond;
+  if (m.series) { const s1 = seriesOf(k, m, 1)?.series, s0 = seriesOf(k, m, 0)?.series; if (s1 == null) return null; cond = [s1, (s1 + s0) / 2, s0]; }
+  else if (m.leg === 1) {
+    const l2 = aheadOf(k).find(x => x.leg === 2 && x.h === m.a && x.a === m.h);
+    const lh2 = l2?.lh || m.la, la2 = l2?.la || m.lh, g2 = l2?.lh ? gridFor(D[k], l2) : dcGrid(lh2, la2, D[k].P.rho, D[k].P.drawK);
+    const c = [0, 0, 0], n = [0, 0, 0], et = l2 ? etOf(k, l2) : etOf(k, { ...m, leg: 2 });
+    for (let h = 0; h < W; h++) for (let a = 0; a < W; a++) {
+      const q = g[h * W + a]; if (q < 1e-5) continue;
+      const o = res(h, a), thr2 = settle(g2, lh2, la2, [a, h], LEAGUES[k].away ? [a] : null, et); // second-leg home side
+      const p2 = thr2[0] * pv2(g2)[0] + thr2[1] * pv2(g2)[1] + thr2[2] * pv2(g2)[2];
+      n[o] += q; c[o] += q * (1 - p2);
+    }
+    cond = c.map((x, o) => (n[o] ? x / n[o] : 0));
+  } else {
+    let carry = [0, 0], away = null;
+    if (m.leg === 2) {
+      const l1 = matchesOf(k).find(x => x.leg === 1 && x.h === m.a && x.a === m.h && isPlayed(x)); if (!l1) return null;
+      carry = [l1.as, l1.hs]; if (LEAGUES[k].away) away = [l1.as];
+    }
+    cond = settle(g, m.lh, m.la, carry, away, etOf(k, m));
+  }
+  return RT.koStakes(cond, pv, prize);
+}
+// the match page's rating: the number, what carries it, and the four parts as bars
+function ratingBlock(k, m) {
+  const r = ratingOf(k, m); if (!r) return '';
+  const n = Math.round(r.score), p = r.parts;
+  const lead = n < 30 ? 'Little riding on it, and not a big meeting of teams.'
+    : r.lead === 'stakes' ? 'The stakes carry it.' : r.lead === 'show' ? 'Two good, evenly matched teams carry it.' : 'Stakes and quality both count.';
+  const rows = [['Quality', p.q, 'how good the weaker team is'], ['Closeness', p.c, 'chance it ends within a goal'],
+    ['Swing', p.l, r.ko ? 'how much the result moves who goes through' : 'how much the result moves the races'], ['At stake', p.i, r.ko ? 'reaching the next round' : 'the biggest prize still open for each side']];
+  return `<div class="block mrate"><h4>Match rating</h4><div class="mrate-top"><b>${n}</b><span>Better than ${n}% of matches. ${lead}</span></div>
+    ${rows.map(([t, v, d]) => `<div class="mrate-row"><span class="mrate-l">${t}<small>${d}</small></span><span class="mrate-bar" aria-hidden="true"><i style="width:${v.toFixed(0)}%"></i></span><span class="mrate-v">${Math.round(v)}</span></div>`).join('')}
+    <p class="note">Neutral: the same for everyone, with no Affinity and no favourite clubs. It's high when a lot rides on the result or when two strong teams should be close.</p></div>`;
+}
+const PV2 = new WeakMap();
+function pv2(g) { if (!PV2.has(g)) { const o = outcomes(g); PV2.set(g, [o.H, o.D, o.A]); } return PV2.get(g); }
 
 // ------------------------------------------------------------------ Clubs
 // Clubs tab: a page for one of your clubs (crest chips switch between them; #/clubs opens the one that plays next),
@@ -1368,6 +1442,7 @@ function matchSheet(k, id) {
     } else if (thrRow) html += `<div class="kv" style="margin-top:12px"><div class="hd">&nbsp;</div><div class="hd">${esc(H.a)}</div><div class="hd"></div><div class="hd">${esc(A.a)}</div>${thrRow}</div>${thrNote}`;
     html += '</div>';
   }
+  html += ratingBlock(k, m);
   if (mine) html += meaningOf(mine) + aroundOf(mine, k, m);
   // what's at stake
   const fi = fixInfo(k, m.id);

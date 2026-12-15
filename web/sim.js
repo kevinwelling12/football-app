@@ -1,6 +1,7 @@
 // Season simulation: tables, finishing distributions, zone odds and post-season brackets.
 // L = published league data (data/<key>.json) with the user's own results already applied (see prepare()).
 import { matchGrid, liveGrid, grid, cdf, sample, rng, W } from './engine.js';
+import { PRIZE, soft } from './rating.js';
 
 const DONE = new Set(['ft', 'aet', 'pen']);
 export const isPlayed = m => m.hs != null && DONE.has(m.st);
@@ -325,6 +326,10 @@ export function simulate(L, rules, matches, { sims = 10000, seed = 7, focus = []
   const inZ = new Uint8Array(Z * N), res = new Int8Array(rem.length);
   const cond = rem.map(() => new Float64Array(3 * 2 * Z));
   const F = focus.length, condF = rem.map(() => new Float64Array(3 * F * Z));
+  // neutral rating (rating.js): every club's chance of each prize given each result, for the prizes with a value
+  const PW = ZK.map(k => PRIZE[L.key]?.[k] ?? 0), cells = [];
+  for (let zi = 0; zi < Z; zi++) if (PW[zi]) for (let t = 0; t < N; t++) cells.push(zi * N + t);
+  const condAll = PW.some(Boolean) ? rem.map(() => new Uint32Array(3 * Z * N)) : null, on = new Int32Array(Z * N);
   for (let s = 0; s < sims; s++) {
     for (let i = 0; i < N; i++) { pts[i] = base[i].pts; w[i] = base[i].w; gd[i] = base[i].gd; gf[i] = base[i].gf; agf[i] = base[i].awayGf; cp[i] = base[i].cp; cpts[i] = base[i].cpts; }
     for (let j = 0; j < rem.length; j++) {
@@ -364,6 +369,10 @@ export function simulate(L, rules, matches, { sims = 10000, seed = 7, focus = []
       for (let zi = 0; zi < Z; zi++) { c[o + zi] += inZ[zi * N + h]; c[o + Z + zi] += inZ[zi * N + a]; }
       if (F) { const cf = condF[j], of = res[j] * F * Z; for (let q = 0; q < F; q++) for (let zi = 0; zi < Z; zi++) cf[of + q * Z + zi] += inZ[zi * N + focus[q]]; }
     }
+    if (condAll) {
+      let n = 0; for (const x of cells) if (inZ[x]) on[n++] = x;
+      for (let j = 0; j < rem.length; j++) { const c = condAll[j], o = res[j] * Z * N; for (let q = 0; q < n; q++) c[o + on[q]]++; }
+    }
   }
   const f = x => x / sims;
   const teams = L.teams.map((_, i) => ({
@@ -398,7 +407,25 @@ export function simulate(L, rules, matches, { sims = 10000, seed = 7, focus = []
       if (!best || sw > best.sw) best = { t: focus[q], key: ZK[zi], H: pr[0] == null ? null : +pr[0].toFixed(3), D: pr[1] == null ? null : +pr[1].toFixed(3), A: pr[2] == null ? null : +pr[2].toFixed(3), sw: +sw.toFixed(3) };
     }
     const fav = F ? { imp: +fimp.toFixed(4), best } : null;
-    return { id: m.id, p: Array.from(rc, f), imp: +imp.toFixed(4), swings: swings.slice(0, 4), fav };
+    // leverage (lev): per club and prize, the spread of its chance across home win / draw / away win, summed with the
+    // prize values over every club (halved: a point one club gains another loses). Each cell's spread is estimated
+    // from the simulations that ended in each result, less the part that is simulation noise: 2p(1-p)/n for three
+    // results (k - 1 in place of 2 when a result can't happen). ip: the biggest prize still open for each side, summed.
+    let lev = null, ip = null;
+    if (condAll) {
+      const c = condAll[j], k = rc.filter(Boolean).length; lev = 0;
+      for (const x of cells) {
+        const tot = c[x] + c[Z * N + x] + c[2 * Z * N + x]; if (!tot || tot === sims) continue;
+        const pz = tot / sims; let v = 0;
+        for (let o = 0; o < 3; o++) if (rc[o]) v += rc[o] / sims * (c[o * Z * N + x] / rc[o] - pz) ** 2;
+        v -= (k - 1) * pz * (1 - pz) / sims;
+        if (v > 0) lev += PW[(x / N) | 0] * Math.sqrt(v);
+      }
+      lev *= 0.5;
+      const big = t => { let b = 0; for (let zi = 0; zi < Z; zi++) if (PW[zi]) { const x = zi * N + t, pz = (c[x] + c[Z * N + x] + c[2 * Z * N + x]) / sims; b = Math.max(b, PW[zi] * soft(pz)); } return b; };
+      ip = big(m.h) + big(m.a);
+    }
+    return { id: m.id, p: Array.from(rc, f), imp: +imp.toFixed(4), swings: swings.slice(0, 4), fav, lev: lev == null ? null : +lev.toFixed(5), ip: ip == null ? null : +ip.toFixed(4) };
   });
   return { sims, teams, fixtures, rounds: Object.keys(rounds) };
 }
