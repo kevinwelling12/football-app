@@ -205,6 +205,21 @@ Object.assign(LEAGUES, {
   wwcq: intl("Women's World Cup qualifying, UEFA", 'WWCQ', '#4CC9F0', 'w', { groups: true, tiebreak: ['pts', 'h2h', 'gd', 'gf'], h2hComplete: true }),
   wfr: intl("Women's friendlies", 'W Friendly', '#ADB5BD', 'w', { friendly: true }),
 });
+// Leagues a club can come from that the app doesn't show (2026-12-15, Kevin: list each club's regular league, never
+// UCL/UEL/UECL): key -> [tag, name]. A cup's clubs carry their league's key as `dom` (scripts/sync.mjs); app.js homeTag.
+export const DOMESTIC = {
+  por: ['POR', 'Liga Portugal'], ned: ['NED', 'Eredivisie'], bel: ['BEL', 'Belgian Pro League'], sco: ['SCO', 'Scottish Premiership'],
+  tur: ['TUR', 'Süper Lig'], aut: ['AUT', 'Austrian Bundesliga'], gre: ['GRE', 'Greek Super League'], den: ['DEN', 'Danish Superliga'],
+  sui: ['SUI', 'Swiss Super League'], rus: ['RUS', 'Russian Premier League'], nor: ['NOR', 'Eliteserien'], swe: ['SWE', 'Allsvenskan'],
+  ger2: ['BL2', '2. Bundesliga'], esp2: ['LL2', 'LaLiga 2'], ita2: ['SB', 'Serie B'], fra2: ['L2', 'Ligue 2'], ned2: ['NED2', 'Eerste Divisie'],
+  sco2: ['SCO2', 'Scottish Championship'], eng3: ['EL1', 'League One'], eng4: ['EL2', 'League Two'], eng5: ['NL', 'National League'],
+  por2: ['POR2', 'Liga Portugal 2'], ukr: ['UKR', 'Ukrainian Premier League'], cze: ['CZE', 'Czech First League'], svk: ['SVK', 'Slovak First League'],
+  aze: ['AZE', 'Azerbaijan Premier League'], bul: ['BUL', 'Bulgarian First League'], cro: ['CRO', 'Croatian HNL'], cyp: ['CYP', 'Cypriot First Division'],
+  hun: ['HUN', 'Hungarian NB I'], pol: ['POL', 'Ekstraklasa'], svn: ['SVN', 'Slovenian PrvaLiga'], isr: ['ISR', 'Israeli Premier League'],
+  arm: ['ARM', 'Armenian Premier League'], srb: ['SRB', 'Serbian SuperLiga'], kaz: ['KAZ', 'Kazakhstan Premier League'], rou: ['ROU', 'Romanian Liga I'],
+  fin: ['FIN', 'Veikkausliiga'], gib: ['GIB', 'Gibraltar Football League'], lva: ['LVA', 'Latvian Higher League'], geo: ['GEO', 'Erovnuli Liga'],
+  ltu: ['LTU', 'A Lyga'], and: ['AND', 'Andorran Primera Divisió'], bih: ['BIH', 'Bosnian Premier League'], alb: ['ALB', 'Albanian Superliga'],
+};
 export const INTL = ['wcc', 'cnl', 'wwcq', 'unl', 'wfr', 'ifr'];
 export const ORDER = ['epl', 'bl', 'ucl', 'mls', 'nwsl', 'usl', 'esp', 'ita', 'fra', 'eng2', 'mex', 'uel', 'uecl'];
 // every competition with a data file: leagues, each followed by its domestic cups

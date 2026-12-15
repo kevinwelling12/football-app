@@ -5,7 +5,7 @@
 //  - Odds and pre-match predictions are kept once a match starts (ESPN drops odds after kickoff), so the
 //    app can show an honest record of what the model said beforehand.
 import fs from 'node:fs';
-import { LEAGUES, TRACKED, currentSeason } from './lib/leagues.mjs';
+import { LEAGUES, TRACKED, currentSeason, DOM_BY_ID } from './lib/leagues.mjs';
 import { fetchSeason, getJSON, pool } from './lib/espn.mjs';
 import { loadPool, POOLS, poolOf, played, dayNum } from './lib/history.mjs';
 import { Elo, fitShotModel, fitStrength, rates } from './lib/ratings.mjs';
@@ -136,12 +136,14 @@ async function publish() {
       const ids = Object.keys(S.teams).filter(id => games[id] >= (ko || intl ? 1 : 4) && !placeholder(S.teams[id]));
       const idx = Object.fromEntries(ids.map((id, i) => [id, i]));
       const noTraits = [];
+      // in a cup, each club's own league (dom), shown instead of the cup's name (Kevin, 2026-12-15)
+      const cupLike = LEAGUES[k].cup || LEAGUES[k].uefa || LEAGUES[k].ko && !intl;
       const teams = ids.map(id => {
         const t = S.teams[id], A = fit.A[id] ?? Math.exp(P.gamma * (((elo.R[id] ?? fit.eloMean) - fit.eloMean) / 400) / 2), D = fit.D[id] ?? 1 / A;
         // Affinity is computed in the page from researched traits (data/affinity/traits.json, keyed by ESPN id)
         if (traits[id]) { const { src, ...tr } = traits[id]; pubTraits[id] = tr; }
         else noTraits.push(`${t.n} (${id})`);
-        return { id, n: t.n, s: t.s, a: t.a, c: t.c, logo: t.logo, g: g[id] || '', elo: Math.round(elo.R[id] ?? 1500), ...(R30[id] != null ? { e30: Math.round(R30[id]) } : {}), A: +A.toFixed(4), D: +D.toFixed(4), espnRank: rank[id] };
+        return { id, n: t.n, s: t.s, a: t.a, c: t.c, logo: t.logo, g: g[id] || '', elo: Math.round(elo.R[id] ?? 1500), ...(R30[id] != null ? { e30: Math.round(R30[id]) } : {}), A: +A.toFixed(4), D: +D.toFixed(4), espnRank: rank[id], ...(cupLike && (elo.lgOf[id] ?? DOM_BY_ID[id]) ? { dom: elo.lgOf[id] ?? DOM_BY_ID[id] } : {}) };
       });
       if (noTraits.length && !ko && !intl) report.push(`${k}: no Affinity traits for ${noTraits.length} club(s), research them and add them to data/affinity/traits.json: ${noTraits.join(', ')}`);
       const bk = LEAGUES[k].base || k, base = (fit.base[bk] || [1.5, 1.2]).map(x => +x.toFixed(4));

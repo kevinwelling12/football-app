@@ -87,6 +87,16 @@ export const LEAGUES = {
   wasi: { espn: 'afc.w.asian.cup', intl: 'w', kw: 1.25 }, wafc: { espn: 'caf.w.nations', intl: 'w', kw: 1.25 },
   wfin: { espn: 'global.w.finalissima', intl: 'w' },
 };
+// A club's own league where ESPN has no results for it (2026-12-15, Kevin: list each club's regular league, never
+// UCL/UEL/UECL): ESPN id -> key in web/leagues.js DOMESTIC. Every other club's comes from the ratings (Elo lgOf, the
+// last domestic league it played in). A club entering a UEFA cup from a league ESPN doesn't cover needs a line here,
+// or it shows no league.
+export const DOM_BY_ID = {
+  493: 'ukr', 494: 'cze', 433: 'cze', 11706: 'cze', 7922: 'cze', 521: 'svk', 21922: 'aze', 490: 'bul', 10834: 'bul',
+  597: 'cro', 489: 'cro', 617: 'cyp', 22281: 'cyp', 622: 'hun', 2990: 'pol', 11505: 'pol', 3362: 'svn', 13083: 'isr',
+  20024: 'arm', 21615: 'por2', 2290: 'srb', 2528: 'kaz', 8089: 'rou', 8169: 'fin', 17856: 'gib', 19246: 'lva',
+  20025: 'geo', 20028: 'ltu', 20703: 'and', 20710: 'bih', 21943: 'alb',
+};
 // cup competitions: clubs from several leagues, few matches each
 export const isCup = k => !!(LEAGUES[k].uefa || LEAGUES[k].cup);
 export const TRACKED = Object.keys(LEAGUES).filter(k => LEAGUES[k].track);

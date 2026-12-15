@@ -1,5 +1,5 @@
 // Football: page shell, data, live scores, views. Views are plain template strings rendered into #view.
-import { LEAGUES, ORDER, MAIN, FAVORITES, DROPPED, FAV_NATIONS, KIT, CUPS, INTL, ALL, useSeason } from './leagues.js';
+import { LEAGUES, ORDER, MAIN, FAVORITES, DROPPED, FAV_NATIONS, KIT, CUPS, INTL, ALL, DOMESTIC, useSeason } from './leagues.js';
 import { prepare, standings, isPlayed, regular, simulate, decidedWinner, matchWinner } from './sim.js';
 import { matchGrid, outcomes, liveGrid, marketProbs, grid as dcGrid, advance, W } from './engine.js';
 import { statuses, scenarios as scenFor, describe } from './clinch.js';
@@ -319,6 +319,11 @@ function pWhyLine(id) {
 // a club in a player's career, with its crest when it's one of ours
 // the club a player is most associated with: most seasons among clubs we have
 function mainClub(p) { let best = null, bs = 0; for (const c of p.clubs) { if (!c[1]) continue; const ct = clubTeam(c[1]), n = (c[3] ?? 2026) - (c[2] ?? 2026); if (ct && n >= bs) { bs = n; best = ct; } } return best; }
+// a club's own league, as a tag and a name (2026-12-15, Kevin: list each club's regular league, never UCL/UEL/UECL):
+// the league it's listed under, or, for a club we only have in a cup, its league from the sync (t.dom); '' if unknown
+const domOf = (k, t) => (LEAGUES[k].cup || LEAGUES[k].ko ? t.dom : k);
+const homeTag = (k, t) => { const d = domOf(k, t); return LEAGUES[d]?.tag ?? DOMESTIC[d]?.[0] ?? ''; };
+const homeName = (k, t) => { const d = domOf(k, t); return LEAGUES[d]?.name ?? DOMESTIC[d]?.[1] ?? ''; };
 function clubTeam(espnId) { for (const k of [...HOME_ORDER, ...INTL]) { const i = D[k]?.teams.findIndex(t => t.id === espnId); if (i >= 0) return [k, i, D[k].teams[i]]; } return null; }
 
 // "Pull for" on a neutral match: the club with clearly more Affinity, and why
@@ -1252,7 +1257,7 @@ function eloTable(rows, mixed, max = rows.length) {
     const dp = t.e30 == null ? 0 : t.elo - t.e30, dr = rank30.get(t.id) - n;
     return `<td class="d30"><span class="${dp > 0 ? 'up' : dp < 0 ? 'down' : 'faint'}">${dp > 0 ? '+' : dp < 0 ? '−' : ''}${Math.abs(dp)}</span>${dr ? `<span class="move ${dr > 0 ? 'up' : 'down'}">${dr > 0 ? '▲' : '▼'}${Math.abs(dr)}</span>` : '<span class="move faint">–</span>'}</td>`;
   };
-  return `<div class="card"><table><tr><th>#</th><th class="club">Club</th><th>Elo</th><th>30 days</th><th${mixed ? '' : ' class="wide"'}>${mixed ? 'League' : 'Goals ±'}</th></tr>${rows.slice(0, max).map(([k, i, t], n) => { const kr = kitRow(t); return `<tr class="click${fav.has(t.id) ? ' me' : ''}${kr[0]}"${kr[1]} data-club="${k}:${i}"><td class="pos">${n + 1}</td><td class="club"><div class="cl">${crest(t, '', kr[2])}<span>${esc(t.s)}</span></div></td><td class="pts">${t.elo}</td>${d30(t, n)}<td class="muted${mixed ? '' : ' wide'}">${mixed ? LEAGUES[k].tag : fmtSigned(strength(k, t))}</td></tr>`; }).join('')}</table></div>`;
+  return `<div class="card"><table><tr><th>#</th><th class="club">Club</th><th>Elo</th><th>30 days</th><th${mixed ? '' : ' class="wide"'}>${mixed ? 'League' : 'Goals ±'}</th></tr>${rows.slice(0, max).map(([k, i, t], n) => { const kr = kitRow(t); return `<tr class="click${fav.has(t.id) ? ' me' : ''}${kr[0]}"${kr[1]} data-club="${k}:${i}"><td class="pos">${n + 1}</td><td class="club"><div class="cl">${crest(t, '', kr[2])}<span>${esc(t.s)}</span></div></td><td class="pts">${t.elo}</td>${d30(t, n)}<td class="muted${mixed ? '' : ' wide'}">${mixed ? homeTag(k, t) : fmtSigned(strength(k, t))}</td></tr>`; }).join('')}</table></div>`;
 }
 // A league's Elo tab: its clubs on their scale (Europe, MLS and Liga MX share theirs), best first
 function viewLeagueElo(k) {
@@ -1283,7 +1288,7 @@ function affinityExplore(fav) {
   aff.sort((a, b) => b[3] - a[3]);
   const row = ([k, i, t, v], n) => { const why = (fav.has(t.id) ? 'your club · traits only · ' : '') + whyLine(t.id);
     const kr = kitRow(t);
-    return `<tr class="click${fav.has(t.id) ? ' me' : ''}${kr[0]}"${kr[1]} data-club="${k}:${i}"><td class="pos">${n + 1}</td><td class="club"><div class="cl">${crest(t, '', kr[2])}<span>${esc(t.n)} <span class="faint tiny">${LEAGUES[k].tag}</span><br><span class="muted tiny">${esc(why)}</span></span></div></td><td class="pts">${Math.round(v)}</td></tr>`; };
+    return `<tr class="click${fav.has(t.id) ? ' me' : ''}${kr[0]}"${kr[1]} data-club="${k}:${i}"><td class="pos">${n + 1}</td><td class="club"><div class="cl">${crest(t, '', kr[2])}<span>${esc(t.n)} <span class="faint tiny">${homeTag(k, t)}</span><br><span class="muted tiny">${esc(why)}</span></span></div></td><td class="pts">${Math.round(v)}</td></tr>`; };
   // the top 30, and your clubs wherever they rank
   const shown = aff.map((r, n) => [r, n]).filter(([r, n]) => n < 30 || fav.has(r[2].id));
   html += `<div class="card" style="margin-top:10px"><table><tr><th>#</th><th class="club">Club</th><th>Affinity</th></tr>${shown.map(([r, n], j) => (j && n !== shown[j - 1][1] + 1 ? '<tr><td colspan="3" class="faint tiny" style="text-align:center">…</td></tr>' : '') + row(r, n)).join('')}</table></div>
@@ -1293,7 +1298,7 @@ function affinityExplore(fav) {
   const todo = AF.unknownClubs(affPicks(), store.get().settings?.affKnown || {}).map(id => [id, clubTeam(id)]).filter(([id]) => TRAITS[id]);
   if (todo.length) html += `<div class="section"><h2>To look into</h2><span class="aside">${todo.length} club${todo.length > 1 ? 's' : ''}</span></div>
     <div class="card">${todo.map(([id, ct]) => `<div class="lookinto${ct ? ' click' : ''}"${ct ? ` data-club="${ct[0]}:${ct[1]}"` : ''}>
-      <div class="cl">${ct ? crest(ct[2]) : ''}<span><b>${esc(ct ? ct[2].n : TRAITS[id].name)}</b> <span class="faint tiny">${ct ? LEAGUES[ct[0]].tag : ''}</span></span></div>
+      <div class="cl">${ct ? crest(ct[2]) : ''}<span><b>${esc(ct ? ct[2].n : TRAITS[id].name)}</b> <span class="faint tiny">${ct ? homeTag(ct[0], ct[2]) : ''}</span></span></div>
       <div class="qfacts">${AF.facts(TRAITS[id]).map(([h, v]) => `<span class="tiny"><b class="faint">${h}</b> <span class="muted">${esc(v)}</span></span>`).join('')}</div>
       <div class="btns" style="padding:0"><button class="btn quiet" data-act="aff-known" data-id="${id}">I know them now</button></div></div>`).join('')}</div>
     <p class="note">Clubs you said you don't know enough about. They're left out of the comparisons until you tap "I know them now". Tap a club for its page.</p>`;
@@ -1539,14 +1544,14 @@ function clubBody(k, i, page = false) {
   if (LEAGUES[k].intl) return nationBody(k, i, page);
   if (LEAGUES[k].ko) { // a club from below the leagues shown: its cup ties only
     const t = D[k].teams[i];
-    return `<div class="vs" style="grid-template-columns:auto 1fr;text-align:left;padding:14px 18px">${crest(t, 'lg')}<div><div style="font-size:19px;font-weight:700">${esc(t.n)}</div><div class="small muted">Elo ${t.elo} · from a league not shown here</div></div></div>
+    return `<div class="vs" style="grid-template-columns:auto 1fr;text-align:left;padding:14px 18px">${crest(t, 'lg')}<div><div style="font-size:19px;font-weight:700">${esc(t.n)}</div><div class="small muted">Elo ${t.elo} · ${homeName(k, t) ? esc(homeName(k, t)) : 'from a league not shown here'}</div></div></div>
       ${scheduleOf(t.id, null)}`;
   }
   const L = D[k], t = L.teams[i], rules = LEAGUES[k], ms = matchesOf(k), st = standings(L, ms, rules).rows[i], R = SIM[k]?.sim ? SIM[k] : null, fav = favIds();
   const b = L.base, avg = (b[0] + b[1]) / 2;
   const sub = clubSub();
   const ctag = clinchTag(rules, R, i);
-  let html = teamHead(t, `${ord(st.pos)}${rules.groups ? ' in the ' + esc(st.group.replace(/ern$/, '')) : ''} in the ${esc(LEAGUES[k].name)}, ${st.pts} point${st.pts === 1 ? '' : 's'}${ctag ? `. ${esc(ctag.text)}` : ''}`, page, sub);
+  let html = teamHead(t, `${rules.cup && homeName(k, t) ? `${esc(homeName(k, t))} club. ` : ''}${ord(st.pos)}${rules.groups ? ' in the ' + esc(st.group.replace(/ern$/, '')) : ''} in the ${esc(LEAGUES[k].name)}, ${st.pts} point${st.pts === 1 ? '' : 's'}${ctag ? `. ${esc(ctag.text)}` : ''}`, page, sub);
   const stats = `<div class="block"><h4>Strength</h4><div class="kv">${strengthRows(t, avg)}
     ${TRAITS[t.id] ? `<div>Affinity</div><div>${Math.round(affOf(t.id))}</div><div></div><div class="muted small">of 100${favIds().has(t.id) ? ', traits only' : ''}</div>` : ''}
     <div>Form</div><div style="grid-column:span 3;text-align:right;padding-right:18px">${(st.form || []).slice(-5).join(' ') || '–'}</div></div></div>`;
