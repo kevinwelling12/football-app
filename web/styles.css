@@ -553,3 +553,58 @@ main { padding: 4px 20px 32px; }
 .sheet .tri-labels b { display: block; font-size: 36px; line-height: 42px; font-weight: 700; color: var(--fg); letter-spacing: -.02em; }
 .mmean p { margin: 0 22px; font-size: 16px; line-height: 25px; }
 .sheet .dlist { margin: 0 22px; }
+/* Season diary, the other pages (2026-12-15, Kevin: "keep going"): the same list rows, switches and big numbers
+   everywhere. League tables lose the club colour rows and chip dots; a team page is a head, a switch and its season. */
+.chips { padding: 4px 20px 10px; }
+.chip { min-height: 36px; padding: 7px 14px; font-weight: 500; }
+.chip.on { background: var(--fg); color: #FFFFFF; }
+.seg { padding: 0 20px; gap: 22px; }
+.seg a { font-size: 15px; }
+.lg-label { font-weight: 600; color: var(--muted); }
+.section h2 { font-size: 20px; }
+.section + .dlist { margin-top: -4px; }
+.dlist + .section { margin-top: 26px; }
+.dlist .empty { padding: 16px 0; }
+/* tables: plain rows on the white page, your teams in heavier type */
+.card { border-radius: 14px; }
+td.club span { font-weight: 500; }
+tr.me td { font-weight: 650; }
+tr.me td.club span { font-weight: 700; }
+.ctag[class] { background: none; padding: 0; font-weight: 600; font-size: 11.5px; color: var(--muted); }
+.jump button { border: 1px solid var(--line); background: var(--card); }
+/* switches: Season / Table / About, Ratings / Affinity / Players */
+.dsub { display: flex; gap: 6px; margin: 4px 22px 4px; }
+.dsub button { min-height: 36px; padding: 0 15px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--muted); }
+.dsub button.on { background: var(--fg); border-color: var(--fg); color: #FFFFFF; }
+.dsub-page { margin: 0 0 16px; }
+/* your teams on the Clubs page */
+.dteams { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px 6px; padding: 0 20px 4px; }
+.dteams::-webkit-scrollbar { display: none; }
+.dteams a { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px 0 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--fg); text-decoration: none; }
+.dteams a .crest { width: 22px; height: 22px; }
+.dteams a.on { background: var(--fg); border-color: var(--fg); color: #FFFFFF; }
+.tpage { margin: 0 -20px; }
+/* a team's head */
+.thead { padding: 14px 22px 10px; }
+.thead-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+.thead .sheet-title { font-size: 32px; line-height: 38px; font-weight: 700; letter-spacing: -.02em; }
+.tfollow { min-height: 36px; padding: 0 15px; border: 1px solid var(--line); border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--fg); }
+.tfollow.on { background: var(--card2); border-color: var(--card2); }
+/* the next match: three big numbers between lines */
+.nextm { display: block; width: 100%; text-align: left; color: var(--fg); padding-bottom: 4px; }
+.nwhen { margin: 0 22px 12px; font-size: 15px; color: var(--muted); }
+.tri-labels { display: flex; gap: 12px; margin: 0 22px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+.tri-labels span { flex: 1; }
+.tri-labels b { display: block; font-size: 36px; line-height: 42px; font-weight: 700; color: var(--fg); letter-spacing: -.02em; }
+.block .dlist { margin: 0 22px; }
+.block .dlist .dtoday { padding-top: 14px; }
+.block > p.note { margin-left: 22px; margin-right: 22px; }
+/* chances in each competition: plain lines of numbers */
+.comp-ch { padding: 6px 22px 10px; }
+.comp-ch .small { font-size: 14px; }
+.zcs { gap: 4px 16px; }
+.zc { background: none; padding: 0; font-size: 14px; }
+.zc b { font-size: 17px; }
+/* Affinity weights in words */
+.wline { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.wline span:last-child { white-space: nowrap; }

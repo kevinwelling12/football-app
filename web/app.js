@@ -66,7 +66,8 @@ const strengthRows = (t, avg) => `<div>Elo</div><div>${t.elo}</div><div></div><d
     <div>Attack</div><div>${(avg * t.A).toFixed(2)}</div><div></div><div class="muted small">goals / match</div>
     <div>Defence</div><div>${(avg * t.D).toFixed(2)}</div><div></div><div class="muted small">conceded</div>`;
 // one Affinity weight as a bar: green pulls toward, red pushes away, length against the largest (mx)
-const weightBar = (label, b, mx) => `<div style="display:grid;grid-template-columns:1fr 90px;align-items:center;gap:10px;margin:5px 0"><span class="small">${label}</span><span style="height:6px;border-radius:3px;background:var(--card2)"><i style="display:block;height:100%;width:${Math.round(Math.abs(b) / mx * 100)}%;border-radius:3px;background:${b > 0 ? 'var(--good)' : 'var(--bad)'}"></i></span></div>`;
+// one Affinity weight in words (Season diary: no bars): which way it pulls and how hard, against the largest (mx)
+const weightBar = (label, b, mx) => `<div class="wline"><span>${label}</span><span class="${b > 0 ? '' : 'muted'}">${b > 0 ? 'for' : 'against'}, ${Math.max(1, Math.round(Math.abs(b) / mx * 10))} of 10</span></div>`;
 // league chips in the club and player quizzes
 const QLG = [['', 'All'], ['epl', 'Premier League'], ['bl', 'Bundesliga'], ['mls', 'MLS'], ['nwsl', 'NWSL'], ['usl', 'USL']];
 const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -74,6 +75,8 @@ const fmtTime = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minut
 const dayKey = t => new Date(t).toLocaleDateString('en-CA', { timeZone: tz });
 // a calendar day n days from 'YYYY-MM-DD' (Date.now() ± 24 h is a day off around clock changes)
 const shiftDay = (key, n) => { const d = new Date(key + 'T12:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+// Today / Tomorrow / Yesterday mid-sentence; a date stays as it is
+const lcDay = d => (/^(Today|Tomorrow|Yesterday)$/.test(d) ? d.toLowerCase() : d);
 function dayLabel(key) {
   const today = dayKey(Date.now()), tmw = shiftDay(today, 1), yest = shiftDay(today, -1);
   if (key === today) return 'Today'; if (key === tmw) return 'Tomorrow'; if (key === yest) return 'Yesterday';
@@ -354,7 +357,7 @@ function matchRow(k, m, { showLeague = false, withDay = false } = {}) {
     <div class="mteams"><div class="tm ${wl('h')}">${crest(H)}<span>${esc(H.s)}</span>${star(H)}</div><div class="tm ${wl('a')}">${crest(A)}<span>${esc(A.s)}</span>${star(A)}</div></div>
     ${right}</button>`;
 }
-const lgLabel = k => `<div class="lg-label"><span class="dot" style="background:${LEAGUES[k].color}"></span>${LEAGUES[k].name}</div>`;
+const lgLabel = k => `<div class="lg-label">${LEAGUES[k].name}</div>`;
 
 // ------------------------------------------------------------------ watch guide
 // The next two days' matches in every competition, ranked by a watch score 0-100:
@@ -652,6 +655,12 @@ function viewLeague() {
   return viewTable(k);
 }
 
+// a list of one competition's matches as diary rows, in date order
+function drows(k, ms) {
+  const fav = favIds(), L = D[k];
+  const xs = ms.map(m => ({ k, m, mine: fav.has(L.teams[m.h].id) || fav.has(L.teams[m.a].id), dk: dayKey(m.t) })).sort((a, b) => a.m.t.localeCompare(b.m.t));
+  return xs.length ? diaryDays(xs, false, xs[0].dk.slice(0, 7)) : '<div class="empty small">None</div>';
+}
 // Cups page: each domestic cup's current round (the next one, or the last played), your clubs' ties first
 const stageName = st => { const x = (st || '').replace(/^rd-of/, 'round-of').replace(/-+/g, ' ').replace(/finals$/, 'final').replace(/quarterfinal/, 'quarter-final').replace(/semifinal/, 'semi-final'); return x ? x[0].toUpperCase() + x.slice(1) : ''; };
 function viewCups() {
@@ -665,8 +674,8 @@ function viewCups() {
     const mine = m => fav.has(L.teams[m.h].id) || fav.has(L.teams[m.a].id);
     round.sort((a, b) => mine(b) - mine(a) || a.t.localeCompare(b.t));
     const fw = !next && stage === 'final' && last ? decidedWinner(L, ms, last.h, last.a) : null, won = fw != null ? `won by ${esc(L.teams[fw].s)}` : '';
-    return `${head}<span class="aside">${esc(stage ? stageName(stage) : LEAGUES[c].phase && at ? 'League phase' : '')}${won ? ' · ' + won : ''}</span></div><div class="card row-gap">${round.map(m => matchRow(c, m, { withDay: true })).join('') || '<div class="empty small">None</div>'}</div>`;
-  }).join('') + `<p class="note">Your clubs' ties also show on Today and on their club cards; other ties fold into "more". Chances are for 90 minutes; a tie's chance to go through is on its match sheet.</p>`;
+    return `${head}<span class="aside">${esc(stage ? stageName(stage) : LEAGUES[c].phase && at ? 'League phase' : '')}${won ? ', ' + won : ''}</span></div><div class="dlist">${drows(c, round)}</div>`;
+  }).join('') + `<p class="note">Your clubs' ties also show on Your season and on their club pages. Chances are for 90 minutes; a tie's chance to go through is on its match sheet.</p>`;
 }
 
 // Internationals page: each competition's current round (friendlies: the next ones worth a look), your teams first,
@@ -693,8 +702,8 @@ function viewIntl() {
       const str = m => Math.min(L.teams[m.h].elo, L.teams[m.a].elo);
       const pick = [...up.filter(mine), ...up.filter(m => !mine(m)).sort((a, b) => str(b) - str(a))].slice(0, 10).sort((a, b) => a.t.localeCompare(b.t));
       const last = ms.filter(m => isPlayed(m) && mine(m)).slice(-3).reverse();
-      return `${head}<span class="aside">${up.length} coming up</span></div><div class="card row-gap">${pick.map(m => matchRow(k, m, { withDay: true })).join('') || '<div class="empty small">None scheduled</div>'}</div>`
-        + (last.length ? `<div class="card row-gap" style="margin-top:8px">${last.map(m => matchRow(k, m, { withDay: true })).join('')}</div>` : '');
+      return `${head}<span class="aside">${up.length} coming up</span></div><div class="dlist">${pick.length ? drows(k, pick) : '<div class="empty small">None scheduled</div>'}</div>`
+        + (last.length ? `<p class="dlabel">Recent</p><div class="dlist">${drows(k, last)}</div>` : '');
     }
     const next = ms.find(m => !isPlayed(m) && m.st !== 'canc' && m.st !== 'ppd'), last = ms.filter(isPlayed).at(-1);
     // a group phase that's over with nothing scheduled yet: just the tables
@@ -703,32 +712,42 @@ function viewIntl() {
     const label = stage ? stageName(stage.replace(/^.*---/, '')) : next ? 'Group phase' : 'Groups finished';
     const tables = rules.groups ? groupTables(k) : '';
     if (!round.length && tables) return `${head}<span class="aside">${esc(label)}</span></div><div class="card">${tables}</div>`;
-    return `${head}<span class="aside">${esc(label)}</span></div><div class="card row-gap">${round.slice(0, 16).map(m => matchRow(k, m, { withDay: true })).join('') || '<div class="empty small">None</div>'}</div>`
+    return `${head}<span class="aside">${esc(label)}</span></div><div class="dlist">${drows(k, round.slice(0, 16))}</div>`
       + (tables ? `<details class="card groups"${!stage && next ? ' open' : ''}><summary>Group tables</summary>${tables}</details>` : '');
-  }).join('') + `<p class="note">Your teams' matches also show on Today and on their team pages; other matches fold into "more". Chances are for 90 minutes; a knockout tie's chance to go through is on its match sheet. National-team ratings come from every international since 2016 (World Cups, qualifiers, continental cups, Nations Leagues, friendlies), men and women on separate scales.</p>`;
+  }).join('') + `<p class="note">Your teams' matches also show on Your season and on their team pages. Chances are for 90 minutes; a knockout tie's chance to go through is on its match sheet. National-team ratings come from every international since 2016 (World Cups, qualifiers, continental cups, Nations Leagues, friendlies), men and women on separate scales.</p>`;
 }
 // Team pages and sheets: Overview (next match, what's at stake, chances, last result) · Matches · Table · About
 // (Kevin, 2026-11-19: one screen each instead of one long scroll). The tab is kept while switching teams.
-const CSUBS = [['overview', 'Overview'], ['matches', 'Matches'], ['table', 'Table'], ['about', 'About']];
+// Season diary: Season (what it means, the next match, results and fixtures, chances) · Table · About
+const CSUBS = [['overview', 'Season'], ['table', 'Table'], ['about', 'About']];
 const clubSub = () => (CSUBS.some(([x]) => x === ui.csub) ? ui.csub : 'overview');
-const subTabs = sub => `<nav class="csub">${CSUBS.map(([x, n]) => `<button data-csub="${x}" class="${sub === x ? 'on' : ''}">${n}</button>`).join('')}</nav>`;
+const subTabs = sub => `<nav class="dsub">${CSUBS.map(([x, n]) => `<button data-csub="${x}" class="${sub === x ? 'on' : ''}">${n}</button>`).join('')}</nav>`;
 // A team page's head: on your team's page (Clubs tab) a slab in its kit colours with the tabs on it; else the plain head
 function teamHead(t, line, page, sub) {
-  const fav = favIds(), kit = page && fav.has(t.id) && KIT[t.n];
-  const star = `<button class="star ${fav.has(t.id) ? 'on' : ''}" data-star="${t.id}" aria-label="Follow">${fav.has(t.id) ? '★' : '☆'}</button>`;
-  if (kit) return `<div class="hero"><div class="hero-id">${crest(t, 'lg')}<div><h2>${esc(t.nat ? clubLabel(t, []) : t.s || t.n)}</h2><div class="small">${line}</div></div>${star}</div>${subTabs(sub)}</div>`;
-  return `<div class="vs" style="grid-template-columns:auto 1fr auto;text-align:left;padding:14px 18px">${crest(t, 'lg')}<div><div style="font-size:19px;font-weight:700">${esc(t.n)}</div><div class="small muted">${line}</div></div>${star}</div>${subTabs(sub)}`;
+  const on = favIds().has(t.id);
+  const star = `<button class="tfollow${on ? ' on' : ''}" data-star="${t.id}" aria-pressed="${on}">${on ? 'Following' : 'Follow'}</button>`;
+  return `<div class="thead"><div class="thead-top">${crest(t, 'xl')}${star}</div><h2 class="sheet-title">${esc(t.nat ? clubLabel(t, []) : t.n)}</h2><p class="mwhen">${line}</p></div>${subTabs(sub)}`;
 }
 // Overview's first block: the next match, big, with its win / draw / loss chances (a tap opens the match sheet)
 function nextBlock(id, home) {
   const nm = nextMatch(id); if (!nm) return '';
   const { k, m, i } = nm, L = D[k], me = m.h === i, opp = L.teams[me ? m.a : m.h];
-  if (m.st === 'live' || !m.lh) return `<div class="block"><h4>Next</h4>${matchRow(k, m, { showLeague: k !== home, withDay: true })}</div>`;
+  if (m.st === 'live' || !m.lh) return `<div class="block"><h4>Next</h4><div class="dlist">${diaryRow({ k, m, mine: false, dk: dayKey(m.t) }, true, false)}</div></div>`;
   const p = probsFor(L, m), w = me ? p.H : p.A, l = me ? p.A : p.H, r = x => Math.round(x * 100);
-  return `<button class="block nextm" data-match="${k}:${m.id}"><div class="nm-top"><div><div class="small muted">${esc(dayLabel(dayKey(m.t)))} ${fmtTime(m.t)}${k !== home ? ` · ${esc(LEAGUES[k].name)}` : ''}</div>
-    <div class="nm-opp">${me ? 'vs' : 'at'} ${crest(opp, 'md')}<span>${esc(opp.s)}</span></div></div><div class="nm-num">${r(w)}%<small>to win</small></div></div>
-    <div class="tri"><i class="w" style="width:${w * 100}%"></i><i class="d" style="width:${p.D * 100}%"></i><i class="a" style="width:${l * 100}%"></i></div>
-    <div class="tri-labels"><span>Win ${r(w)}</span><span>Draw ${r(p.D)}</span><span>Loss ${r(l)}</span></div></button>`;
+  return `<button class="block nextm" data-match="${k}:${m.id}"><h4>Next: ${me ? 'v' : 'at'} ${esc(opp.s)}</h4><p class="nwhen">${esc(dayLabel(dayKey(m.t)))}, ${fmtTime(m.t)}, ${esc(LEAGUES[k].name)}</p>
+    <div class="tri-labels"><span><b>${r(w)}%</b>Win</span><span><b>${r(p.D)}%</b>Draw</span><span><b>${r(l)}%</b>Loss</span></div></button>`;
+}
+// A team's season as diary rows: its last five results, a Today line, its next six matches, every competition
+function teamDiary(t) {
+  const all = [], today = dayKey(Date.now());
+  for (const k of ALL) {
+    const j = D[k]?.teams.findIndex(x => x.id === t.id); if (j == null || j < 0) continue;
+    for (const m of aheadOf(k)) if ((m.h === j || m.a === j) && m.st !== 'canc') all.push({ k, m, mine: false, dk: dayKey(m.t) });
+  }
+  all.sort((a, b) => a.m.t.localeCompare(b.m.t));
+  const past = all.filter(x => isPlayed(x.m)).slice(-5), ahead = all.filter(x => !isPlayed(x.m) && (x.dk >= today || x.m.st === 'live')).slice(0, 6);
+  if (!past.length && !ahead.length) return '';
+  return `<div class="block"><h4>Results and fixtures</h4><div class="dlist">${diaryDays(past, false, null)}<div class="dtoday"><span>Today</span></div>${ahead.length ? diaryDays(ahead, false, past.length ? past.at(-1).dk.slice(0, 7) : today.slice(0, 7)) : '<div class="empty small">Nothing scheduled yet.</div>'}</div></div>`;
 }
 // The season on one line (concept B, 2026-12-01): the last ten results in the league as squares (won solid, drew grey,
 // lost hollow), a line for today, then the next five matches as bars as tall as the chance to win; the last result below
@@ -751,9 +770,8 @@ function seasonStrip(t, k) {
 // A national team: rating, its competitions' groups, its schedule across them
 function nationBody(k, i, page = false) {
   const t = D[k].teams[i], fav = favIds(), b = D[k].base, avg = (b[0] + b[1]) / 2, sub = clubSub();
-  let html = teamHead(t, `${t.nat === 'w' ? "Women's" : "Men's"} national team · Elo ${t.elo}`, page, sub);
-  if (sub === 'overview') { const lm = lastMatch(t.id); return html + nextBlock(t.id, null) + stakesBlock(t.id) + (lm ? `<div class="block"><h4>Last</h4>${matchRow(lm.k, lm.m, { showLeague: true, withDay: true })}</div>` : ''); }
-  if (sub === 'matches') return html + scheduleOf(t.id, null);
+  let html = teamHead(t, `${t.nat === 'w' ? "Women's" : "Men's"} national team, rated ${t.elo}`, page, sub);
+  if (sub === 'overview') return html + nextBlock(t.id, null) + stakesBlock(t.id) + teamDiary(t);
   if (sub === 'table') {
     let tb = '';
     for (const c of INTL) {
@@ -869,22 +887,20 @@ function viewBracket(k) {
 }
 
 function viewMatches(k) {
-  // next season's fixtures too (US leagues before the new year, sync L.next), so the new schedule is a week away
-  const ms = aheadOf(k).filter(m => m.st !== 'canc');
-  if (!ms.length) return '<div class="empty">No matches yet.</div>';
-  // weeks (Monday-Sunday); start on the week with the next match
-  const wk = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getTime(); };
-  const weeks = [...new Set(ms.map(m => wk(m.t)))].sort((a, b) => a - b);
-  const nextM = ms.find(m => !isPlayed(m)) || ms[ms.length - 1];
-  let cur = ui.week[k] ?? weeks.indexOf(wk(nextM.t)); cur = Math.max(0, Math.min(weeks.length - 1, cur)); ui.week[k] = cur;
-  const inWeek = ms.filter(m => wk(m.t) === weeks[cur]);
-  const byDay = new Map(); for (const m of inWeek) { const d = dayKey(m.t); (byDay.get(d) || byDay.set(d, []).get(d)).push(m); }
-  const label = new Date(weeks[cur]).toLocaleDateString([], { month: 'short', day: 'numeric' });
-  const motw = featureCard('Match of the week', featured(inWeek.map(m => [k, m]), `${k}:${weeks[cur]}`));
-  let html = motw + `<div class="section"><h2>Week of ${label}</h2><span class="toggle"><button data-week="-1" aria-label="Previous week">‹</button><button data-week="0">This week</button><button data-week="1" aria-label="Next week">›</button></span></div>`;
-  for (const [d, list] of [...byDay].sort()) html += `<div class="section"><h2 style="font-size:12px">${dayLabel(d)}</h2></div><div class="card row-gap">${list.map(m => matchRow(k, m)).join('')}</div>`;
-  if (!inWeek.length) html += '<div class="empty">No matches this week.</div>';
-  return html;
+  // Season diary: the league's results above a Today line, its fixtures below (next season's too, sync L.next)
+  const fav = favIds(), L = D[k], today = dayKey(Date.now());
+  const items = aheadOf(k).filter(m => m.st !== 'canc').map(m => ({ k, m, mine: fav.has(L.teams[m.h].id) || fav.has(L.teams[m.a].id), dk: dayKey(m.t) }))
+    .sort((a, b) => a.m.t.localeCompare(b.m.t));
+  if (!items.length) return '<div class="empty">No matches yet.</div>';
+  const played = items.filter(x => isPlayed(x.m)), pdays = [...new Set(played.map(x => x.dk))];
+  const keep = pdays.slice(ui.dEarlier ? -12 : -2), past = played.filter(x => keep.includes(x.dk));
+  let ahead = items.filter(x => !isPlayed(x.m) && (x.dk >= today || x.m.st === 'live'));
+  const adays = [...new Set(ahead.map(x => x.dk))]; ahead = ahead.filter(x => adays.slice(0, ui.dLater ? 14 : 4).includes(x.dk));
+  const earlier = !ui.dEarlier && pdays.length > 2 ? '<button class="dmore" data-dmore="earlier">Show earlier results</button>' : '';
+  const later = !ui.dLater && adays.length > 4 ? '<button class="dmore" data-dmore="later">Show more days</button>' : '';
+  const todayLine = `<div class="dtoday"><span>Today, ${esc(new Date().toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }))}</span></div>`;
+  return (past.length ? `<div class="dlist">${earlier}<p class="dlabel">Results</p>${diaryDays(past, false, null)}</div>` : '')
+    + todayLine + (ahead.length ? `<div class="dlist">${diaryDays(ahead, true, past.length ? past.at(-1).dk.slice(0, 7) : today.slice(0, 7))}${later}</div>` : '<div class="empty">No fixtures published yet.</div>');
 }
 
 function zoneColor(rules, pos, scope) {
@@ -948,7 +964,7 @@ function viewTable(k) {
       ? `<tr><th>#</th><th class="club">${esc(g.name || 'Club')}</th><th>Pts</th><th class="wide">Range</th><th>Avg</th></tr>`
       : `<tr><th>#</th><th class="club">${esc(g.name || 'Club')}</th><th class="wide">P</th><th class="wide">W</th><th class="wide">D</th><th class="wide">L</th><th class="wide">GF</th><th class="wide">GA</th><th>GD</th><th>Pts</th>${ch ? `<th>${esc(colLabel(rules, ch))}</th>` : ''}</tr>`;
     const body = rows.map((r, x) => {
-      const pos = x + 1, t = L.teams[r.i], T = S?.teams[r.i], kit = fav.has(t.id) && KIT[t.n];
+      const pos = x + 1, t = L.teams[r.i], T = S?.teams[r.i], kit = false;
       const cls = `click${fav.has(t.id) ? ' me' : ''}${kit ? ' kit' : ''}`, kst = kit ? ` style="--kit:${kit[0]};--ink:${kit[1]}"` : '';
       let extra = '';
       if (live) {
@@ -956,7 +972,7 @@ function viewTable(k) {
         if (move) extra += `<span class="move ${move > 0 ? 'up' : 'down'}">${move > 0 ? '▲' : '▼'}${Math.abs(move)}</span>`;
         if (m) extra += `<span class="live-pill">${m.h === r.i ? m.hs : m.as}–${m.h === r.i ? m.as : m.hs} ${esc(liveLabel(m, ''))}</span>`;
       }
-      const name = `<td class="club"><div class="cl">${crest(t, '', kit ? true : dark())}<span>${esc(t.s)}</span>${fav.has(t.id) && !kit ? '<span class="faint">★</span>' : ''}${live ? '' : tagHtml(clinchTag(rules, R, r.i))}${extra}</div></td>`;
+      const name = `<td class="club"><div class="cl">${crest(t, '', kit ? true : dark())}<span>${esc(t.s)}</span>${live ? '' : tagHtml(clinchTag(rules, R, r.i))}${extra}</div></td>`;
       const rid = fav.has(t.id) ? ` id="row-${k}-${t.id}"` : '';
       if (proj) return `<tr class="${cls}"${kst}${rid} data-club="${k}:${r.i}"><td class="pos">${pos}</td>${name}<td class="pts">${Math.round(T.pts)}</td><td class="wide muted">${T.ptsRange[0]}–${T.ptsRange[1]}</td><td class="muted">${T.avgPos.toFixed(1)}</td></tr>${zl(pos)}`;
       return `<tr class="${cls}"${kst}${rid} data-club="${k}:${r.i}"><td class="pos">${pos}</td>${name}<td class="wide">${r.p}</td><td class="wide">${r.w}</td><td class="wide">${r.d}</td><td class="wide">${r.l}</td><td class="wide">${r.gf}</td><td class="wide">${r.ga}</td><td class="gd">${r.gd > 0 ? '+' : ''}${r.gd}</td><td class="pts">${r.pts}</td>${ch ? chanceCell(k, r.i, ch) : ''}</tr>${zl(pos)}`;
@@ -1049,7 +1065,7 @@ function featureCard(title, x) {
     const s = x.f?.swings?.[0], line = s ? stakeLine(x.k, x.m, s) : null;
     if (line) why = `${esc(line.team.s)}: ${esc(line.zone.toLowerCase())} ${pctTxt(line.win)} with a win, ${pctTxt(line.loss)} with a loss`;
   }
-  const meter = x.stakes != null ? `<span class="stakes" title="Stakes ${x.stakes} of 10${x.fav ? ' for your clubs' : ''}"><i style="width:${x.stakes * 10}%"></i></span><span class="tiny muted">${x.stakes}/10</span>` : '';
+  const meter = false && x.stakes != null ? `<span class="stakes" title="Stakes ${x.stakes} of 10${x.fav ? ' for your clubs' : ''}"><i style="width:${x.stakes * 10}%"></i></span><span class="tiny muted">${x.stakes}/10</span>` : '';
   return `<div class="section"><h2>${title}</h2><span class="aside">${meter}${LEAGUES[x.k].tag}</span></div><div class="card">${matchRow(x.k, x.m, { withDay: true })}${why ? `<div class="small muted" style="padding:0 16px 12px 82px">${why}</div>` : ''}</div>`;
 }
 
@@ -1194,27 +1210,23 @@ function seriesOf(k, m) {
 // Clubs tab: a page for one of your clubs (crest chips switch between them; #/clubs opens the one that plays next),
 // then Explore: power ratings and Affinity, or Players
 function viewClubs() {
-  const fav = favIds(), my = myClubs();
-  let html = '';
-  if (my.length) {
-    const sel = my.find(c => slugOf(c.t) === route.club) || my[0];
-    const kit = KIT[sel.t.n], kst = kit ? ` style="--kit:${kit[0]};--ink:${kit[1]};--edge:${kit[2] || kit[0]}"` : '';
-    html += `<nav class="club-chips">${my.map(c => `<a class="cchip ${c === sel ? 'on' : ''}" href="#/clubs/${slugOf(c.t)}"${c === sel ? kst : ''}>${crest(c.t, '', dark())}<span>${esc(clubLabel(c.t, my))}</span></a>`).join('')}</nav>
-      <div class="card club-page${kit ? ' kitted' : ''}"${kst}>${clubBody(sel.k, sel.i, true)}</div>`;
-  } else html += `<div class="card"><div class="empty">No clubs followed yet: tap ☆ on any club.</div></div>`;
-  return html;
+  const my = myClubs();
+  if (!my.length) return `<div class="empty">You don't follow any teams yet. Open a team from a table and tap Follow.</div>`;
+  const sel = my.find(c => slugOf(c.t) === route.club) || my[0];
+  return `<nav class="dteams" aria-label="Your teams">${my.map(c => `<a class="${c === sel ? 'on' : ''}" href="#/clubs/${slugOf(c.t)}"${c === sel ? ' aria-current="page"' : ''}>${crest(c.t)}<span>${esc(clubLabel(c.t, my))}</span></a>`).join('')}</nav>
+    <div class="tpage">${clubBody(sel.k, sel.i, true)}</div>`;
 }
 // Explore tab (since 2026-11-19, was under the club page): power ratings, Affinity (what you like and every club's
 // score), players
 function viewExplore() {
   const fav = favIds(), tab = ['ratings', 'affinity', 'players'].includes(ui.ctab) ? ui.ctab : 'ratings';
-  let html = `<nav class="csub" style="margin:0 0 14px">${[['ratings', 'Ratings'], ['affinity', 'Affinity'], ['players', 'Players']].map(([x, n]) => `<button data-ctab="${x}" class="${tab === x ? 'on' : ''}">${n}</button>`).join('')}</nav>`;
+  let html = `<nav class="dsub dsub-page">${[['ratings', 'Ratings'], ['affinity', 'Affinity'], ['players', 'Players']].map(([x, n]) => `<button data-ctab="${x}" class="${tab === x ? 'on' : ''}">${n}</button>`).join('')}</nav>`;
   if (tab === 'players') return html + viewPlayers();
   if (tab === 'affinity') return html + affinityExplore(fav);
   // ratings: Europe is one Elo scale (linked through UEFA matches), MLS and Liga MX another (Leagues Cup, Concacaf
   // Champions Cup); NWSL and USL each their own
   const POOLS = { eur: HOME_ORDER.filter(k => LEAGUES[k].region === 'Europe') }, PN = { eur: 'Europe' };
-  for (const k of ORDER) if (LEAGUES[k].region !== 'Europe') { const p = LEAGUES[k].pool || k; (POOLS[p] ||= []).push(k); PN[p] = POOLS[p].map(x => LEAGUES[x].tag).join(' · '); }
+  for (const k of ORDER) if (LEAGUES[k].region !== 'Europe') { const p = LEAGUES[k].pool || k; (POOLS[p] ||= []).push(k); PN[p] = POOLS[p].map(x => LEAGUES[x].tag).join(' and '); }
   // national teams: men and women each one scale, from every international since 2016
   POOLS.nm = INTL.filter(k => LEAGUES[k].intl === 'm'); PN.nm = 'Nations'; POOLS.nw = INTL.filter(k => LEAGUES[k].intl === 'w'); PN.nw = 'Nations (W)';
   const sel = POOLS[ui.ratingsLg] ? ui.ratingsLg : 'eur', mixed = POOLS[sel].length > 1 && !LEAGUES[POOLS[sel][0]].intl;
@@ -1229,7 +1241,7 @@ function viewExplore() {
 // Elo points and in places on this list (rating 30 days ago, e30, from the sync; a club with no rating then counts at
 // today's). mixed: several leagues on one scale (a League column instead of Goals ±).
 // a table row of one of your teams in its kit colours: [class, style attribute]
-const kitRow = t => { const kit = favIds().has(t.id) && KIT[t.n]; return kit ? [' kit', ` style="--kit:${kit[0]};--ink:${kit[1]}"`, false] : ['', '', dark()]; };
+const kitRow = () => ['', '', dark()];
 function eloTable(rows, mixed, max = rows.length) {
   const fav = favIds();
   // expected goal difference a match against an average side in the club's league (from the attack/defence fit)
@@ -1459,7 +1471,7 @@ function miniTable(k, i) {
     const t = L.teams[r.i], n = rows.indexOf(r) + 1;
     return `<tr class="click${fav.has(t.id) ? ' me' : ''}" data-club="${k}:${r.i}"><td class="pos" style="--z:${zoneColor(rules, n, scope)}">${n}</td><td class="club"><div class="cl">${crest(t)}<span>${esc(t.s)}</span>${tagHtml(clinchTag(rules, R, r.i))}</div></td><td>${r.p}</td><td>${r.gd > 0 ? '+' : ''}${r.gd}</td><td class="pts">${r.pts}</td></tr>`;
   }).join('');
-  return `<div class="block"><h4>${esc(rules.name)}${g.name ? ' · ' + esc(g.name) : ''} <a class="faint small" style="float:right;text-transform:none;letter-spacing:0" href="#/league/${k}/table">Full table ›</a></h4><table><tr><th>#</th><th class="club">Club</th><th>P</th><th>GD</th><th>Pts</th></tr>${body}</table></div>`;
+  return `<div class="block"><h4>${esc(rules.name)}${g.name ? ', ' + esc(g.name) : ''} <a class="faint small" style="float:right;text-transform:none;letter-spacing:0" href="#/league/${k}/table">Full table ›</a></h4><table><tr><th>#</th><th class="club">Club</th><th>P</th><th>GD</th><th>Pts</th></tr>${body}</table></div>`;
 }
 // What's at stake in the club's next match (league or UEFA cup, from the simulation)
 function stakesBlock(id) {
@@ -1469,12 +1481,12 @@ function stakesBlock(id) {
   if (!sw.length) { // a knockout: what's at stake is going through
     const ser = seriesOf(nm.k, nm.m);
     if (ser) { const me = nm.m.h === nm.i, g = me ? ser.game : 1 - ser.game, sr = me ? ser.series : 1 - ser.series;
-      return `<div class="block"><h4>Round One, game ${ser.n} ${me ? 'vs' : 'at'} ${esc(opp.s)} · ${esc(dayLabel(dayKey(nm.m.t)))}</h4><div class="kv"><div>To win the game</div><div><b>${pctTxt(g)}</b></div><div></div><div class="muted small">penalties if level</div><div>To win the series</div><div><b>${pctTxt(sr)}</b></div><div></div><div class="muted small">best of three</div></div></div>`; }
+      return `<div class="block"><h4>Round One, game ${ser.n} ${me ? 'v' : 'at'} ${esc(opp.s)}, ${esc(lcDay(dayLabel(dayKey(nm.m.t))))}</h4><div class="kv"><div>To win the game</div><div><b>${pctTxt(g)}</b></div><div></div><div class="muted small">penalties if level</div><div>To win the series</div><div><b>${pctTxt(sr)}</b></div><div></div><div class="muted small">best of three</div></div></div>`; }
     const thr = throughOf(nm.k, nm.m); if (thr == null) return ''; // the match itself is first in the schedule below
     const p = nm.m.h === nm.i ? thr : 1 - thr;
-    return `<div class="block"><h4>${esc(nm.m.stage ? stageName(nm.m.stage.replace(/^.*---/, '')) : 'Next')} ${nm.m.h === nm.i ? 'vs' : 'at'} ${esc(opp.s)} · ${esc(dayLabel(dayKey(nm.m.t)))}</h4><div class="kv"><div>To go through</div><div><b>${pctTxt(p)}</b></div><div></div><div class="muted small">${etOf(nm.k, nm.m) ? 'extra time, then penalties' : 'penalties if level'}</div></div></div>`;
+    return `<div class="block"><h4>${esc(nm.m.stage ? stageName(nm.m.stage.replace(/^.*---/, '')) : 'Next')} ${nm.m.h === nm.i ? 'v' : 'at'} ${esc(opp.s)}, ${esc(lcDay(dayLabel(dayKey(nm.m.t))))}</h4><div class="kv"><div>To go through</div><div><b>${pctTxt(p)}</b></div><div></div><div class="muted small">${etOf(nm.k, nm.m) ? 'extra time, then penalties' : 'penalties if level'}</div></div></div>`;
   }
-  return `<div class="block"><h4>At stake ${nm.m.h === nm.i ? 'vs' : 'at'} ${esc(opp.s)} · ${esc(dayLabel(dayKey(nm.m.t)))}</h4><div class="kv"><div class="hd"></div><div class="hd">Win</div><div class="hd">Draw</div><div class="hd">Loss</div>
+  return `<div class="block"><h4>At stake ${nm.m.h === nm.i ? 'v' : 'at'} ${esc(opp.s)}, ${esc(lcDay(dayLabel(dayKey(nm.m.t))))}</h4><div class="kv"><div class="hd"></div><div class="hd">Win</div><div class="hd">Draw</div><div class="hd">Loss</div>
     ${sw.map(s => { const x = stakeLine(nm.k, nm.m, s); return `<div>${esc(x.zone)}</div><div>${pctTxt(x.win)}</div><div class="muted">${x.draw == null ? '–' : pctTxt(x.draw)}</div><div class="muted">${pctTxt(x.loss)}</div>`; }).join('')}</div></div>`;
 }
 // Your clubs, soonest next match first (live counts as now): [{id, k, i, t, nm}]
@@ -1533,7 +1545,8 @@ function clubBody(k, i, page = false) {
   const L = D[k], t = L.teams[i], rules = LEAGUES[k], ms = matchesOf(k), st = standings(L, ms, rules).rows[i], R = SIM[k]?.sim ? SIM[k] : null, fav = favIds();
   const b = L.base, avg = (b[0] + b[1]) / 2;
   const sub = clubSub();
-  let html = teamHead(t, `${LEAGUES[k].name} · ${ord(st.pos)}${rules.groups ? ' in the ' + esc(st.group.replace(/ern$/, '')) : ''} · ${st.pts} pts ${tagHtml(clinchTag(rules, R, i))}`, page, sub);
+  const ctag = clinchTag(rules, R, i);
+  let html = teamHead(t, `${ord(st.pos)}${rules.groups ? ' in the ' + esc(st.group.replace(/ern$/, '')) : ''} in the ${esc(LEAGUES[k].name)}, ${st.pts} point${st.pts === 1 ? '' : 's'}${ctag ? `. ${esc(ctag.text)}` : ''}`, page, sub);
   const stats = `<div class="block"><h4>Strength</h4><div class="kv">${strengthRows(t, avg)}
     ${TRAITS[t.id] ? `<div>Affinity</div><div>${Math.round(affOf(t.id))}</div><div></div><div class="muted small">of 100${favIds().has(t.id) ? ', traits only' : ''}</div>` : ''}
     <div>Form</div><div style="grid-column:span 3;text-align:right;padding-right:18px">${(st.form || []).slice(-5).join(' ') || '–'}</div></div></div>`;
@@ -1548,13 +1561,15 @@ function clubBody(k, i, page = false) {
     const pp = k2 === k ? [chip(`pts (${T.ptsRange[0]}–${T.ptsRange[1]})`, Math.round(T.pts))] : [];
     return `<div class="comp-ch"><div class="small muted">${esc(r2.name)}</div><div class="zcs">${[...zs, ...rs, ...pp].join('')}</div></div>`;
   }).join('');
-  if (sub === 'overview') return html + nextBlock(t.id, k) + stakesBlock(t.id) + seasonStrip(t, k) + (chances ? `<div class="block"><h4>Chances</h4>${chances}</div>` : '');
-  if (sub === 'matches') return html + scheduleOf(t.id, k);
+  if (sub === 'overview') return html + nextBlock(t.id, k) + stakesBlock(t.id) + teamDiary(t) + (chances ? `<div class="block"><h4>Chances</h4>${chances}</div>` : '');
   if (sub === 'table') {
     html += comps.map(([k2, j]) => miniTable(k2, j)).join('');
     if (!R) return html;
-    const T = R.sim.teams[i], dist = T.pos.slice(1), mx = Math.max(...dist);
-    return html + `<div class="block"><h4>Finishing position${comps.length > 1 ? ` · ${rules.tag}` : ''}</h4><div class="dist">${dist.map(p => `<i style="height:${mx ? p / mx * 100 : 0}%"></i>`).join('')}</div><div class="dist-axis">${dist.map((_, n) => `<span>${(n + 1) % (dist.length > 20 ? 5 : 1) === 0 || n === 0 ? n + 1 : ''}</span>`).join('')}</div></div>`;
+    // the finish in words (Season diary: no bar chart): the likeliest place and the middle 80% of simulated seasons
+    const T = R.sim.teams[i], dist = T.pos.slice(1), tot = dist.reduce((a, b) => a + b, 0) || 1;
+    let best = 0, c = 0, lo = null, hi = null;
+    dist.forEach((p, n) => { if (p > dist[best]) best = n; c += p / tot; if (lo == null && c >= 0.1) lo = n; if (hi == null && c >= 0.9) hi = n; });
+    return html + `<div class="block mmean"><h4>Where ${esc(t.s)} finish${comps.length > 1 ? ` in the ${esc(rules.name)}` : ''}</h4><p>Most likely ${ord(best + 1)}, in ${pctTxt(dist[best] / tot)} of simulated seasons. ${lo === hi ? `Nearly every season ends ${ord(lo + 1)}.` : `Eight in ten end between ${ord(lo + 1)} and ${ord(hi + 1)}.`}</p></div>`;
   }
   // About: strength, Affinity, players
   html += stats;
@@ -1656,7 +1671,7 @@ function chrome() {
   $('#home-link').hidden = route.tab === 'today';
   const cupsPage = route.tab === 'league' && (route.lg === 'cups' || route.lg === 'intl');
   $('#title').textContent = cupsPage ? (route.lg === 'intl' ? 'Internationals' : 'Cups') : route.tab === 'league' ? LEAGUES[route.lg].name : titles[route.tab];
-  document.documentElement.style.setProperty('--accent', route.tab === 'league' && !cupsPage ? LEAGUES[route.lg].color : 'var(--fg)');
+  document.documentElement.style.setProperty('--accent', 'var(--fg)');
   document.querySelectorAll('#tabbar a').forEach(a => a.classList.toggle('on', a.dataset.tab === route.tab));
   $('#tabbar a[data-tab=league]').href = `#/league/${route.lg}/${route.sub}`;
   const chips = $('#chips'), seg = $('#seg');
@@ -1665,7 +1680,7 @@ function chrome() {
     // your clubs' competitions first (cups too, when one of them is in one), then the rest
     const fav = favIds(), has = k => (D[k]?.teams || []).some(t => fav.has(t.id));
     const chip = k => k === 'cups' || k === 'intl' ? `<a class="chip ${route.lg === k ? 'on' : ''}" href="#/league/${k}">${k === 'cups' ? 'Cups' : 'Internationals'}</a>`
-      : `<a class="chip ${k === route.lg ? 'on' : ''}" href="#/league/${k}/${route.sub}"><span class="dot" style="background:${LEAGUES[k].color}"></span>${LEAGUES[k].tag}</a>`;
+      : `<a class="chip ${k === route.lg ? 'on' : ''}" href="#/league/${k}/${route.sub}">${LEAGUES[k].tag}</a>`;
     const all = [...ORDER, 'cups', 'intl'], mineC = all.filter(k => (k === 'cups' ? CUPS.some(has) : k === 'intl' ? INTL.some(has) : has(k))), rest = all.filter(k => !mineC.includes(k));
     morph(chips, mineC.map(chip).join('') + (mineC.length && rest.length ? '<span class="chip-sep"></span>' : '') + rest.map(chip).join(''));
     // keep the selected league's chip in view (the row scrolls sideways on a phone)
@@ -1692,6 +1707,7 @@ function render() {
     chrome();
     if (!Object.keys(D).length) { $('#view').innerHTML = '<div class="spinner">Loading…</div>'; return; }
     for (const k of ORDER) if (D[k] && (route.tab !== 'league' || k === route.lg)) runSim(k);
+    const rk = `${route.tab}/${route.lg}/${route.sub}`; if (ui.dKey !== rk) { if (ui.dKey) { ui.dEarlier = false; ui.dLater = false; } ui.dKey = rk; }
     const v = route.tab === 'league' ? viewLeague() : route.tab === 'clubs' ? viewClubs() : route.tab === 'explore' ? viewExplore() : viewDiary();
     morph($('#view'), v);
     if (sheetCtx?.type === 'club' && !$('#sheet').hidden) clubSheet(sheetCtx.k, sheetCtx.i, true);
