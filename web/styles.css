@@ -394,3 +394,84 @@ tr.kit .muted, tr.kit .faint, tr.kit td.d30 span, tr.kit .move { color: color-mi
 .field.act.danger { color: var(--bad); }
 .field.act:active { background: var(--card2); }
 .field > span:last-child:not(:first-child) { text-align: right; }
+
+/* ================================================================ Daylight layer */
+/* Daylight (2026-12-15, Kevin picked it from broadcast-style mockups, after Apple TV's MLS graphics): always light,
+   white panels on cool grey, dark type, one family (Hanken Grotesk, OFL, web/fonts). Team colour shrinks to thin
+   rules; odds are mirrored bars from the middle; the table's chance column carries a thin bar. */
+@font-face { font-family: 'Hanken Grotesk'; font-style: normal; font-weight: 400 800; font-display: swap; src: url(fonts/HankenGrotesk.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Hanken Grotesk'; font-style: normal; font-weight: 400 800; font-display: swap; src: url(fonts/HankenGrotesk-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+:root, :root:not([data-theme="dark"]) {
+  color-scheme: light;
+  --bg: #EEF1F4; --card: #FFFFFF; --card2: #F1F3F6; --line: #DDE2E8; --line2: #C3CAD3;
+  --fg: #14181D; --muted: #525B66; --faint: #5F6873;
+  --good: #0F7A4A; --ok: #1F5F9E; --warn: #8A5A00; --bad: #C8321F; --gold: #7E6100; --live: #C8321F;
+  --accent: var(--fg); --radius: 16px;
+  --font: "Hanken Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+body { font-size: 15.5px; }
+/* type: one family, weight does the work; no width changes */
+h1, .sheet-title, .slab .sl-name, .hero h2, .nextm .nm-opp, .score, .vs .mid, .big-num, .stat b, td.pts, td.pct, .slab .sl-num, .nextm .nm-num { font-stretch: 100%; }
+h1 { font-size: 32px; font-weight: 800; letter-spacing: -.03em; }
+.sheet-title { font-size: 28px; letter-spacing: -.02em; }
+.section { margin: 26px 0 10px; }
+.section h2 { font-size: 18px; font-weight: 700; color: var(--fg); letter-spacing: -.01em; }
+.score { font-size: 17px; font-weight: 700; }
+.vs .mid { font-size: 36px; font-weight: 800; letter-spacing: -.02em; }
+.big-num, .stat b { font-weight: 800; letter-spacing: -.02em; }
+/* panels: white, rounded, a hairline under them in place of a shadow */
+.card { box-shadow: 0 1px 0 var(--line); }
+.card + .card { margin-top: 12px; }
+.top, .tabbar { background: color-mix(in srgb, var(--bg) 88%, transparent); }
+.chip { background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.chip.on, .cchip.on { background: var(--fg); color: var(--card); box-shadow: none; }
+.tabbar a.on span { box-shadow: inset 0 -2px 0 currentColor; }
+/* Today: your teams as rows in one white panel; the team colour is a short rule under the number */
+.slabs { margin: 0; background: var(--card); border-radius: var(--radius); overflow: hidden; box-shadow: 0 1px 0 var(--line); }
+.club-card.slab { background: var(--card); color: var(--fg); box-shadow: none; padding: 15px 18px; border-top: 1px solid var(--line); }
+.club-card.slab:first-child { border-top: 0; }
+.club-card.slab:active { background: var(--card2); }
+.slab .sl-name { font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
+.slab .sl-name b { font-weight: 700; }
+.slab .sl-next { font-size: 14.5px; font-weight: 500; color: var(--muted); margin-top: 4px; }
+.slab .sl-last { font-size: 13px; color: var(--faint); opacity: 1; }
+.slab .faint { color: var(--faint); opacity: 1; } .slab .live { color: var(--live); opacity: 1; }
+.slab .sl-num { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1; padding-bottom: 6px; box-shadow: inset 0 -3px 0 var(--kit); }
+.slab .sl-num small { font-size: 12px; color: var(--muted); opacity: 1; margin-top: 3px; }
+.slab .sl-num.tick { color: var(--good); }
+@media (min-width: 792px) { .club-card.slab:first-child, .club-card.slab:last-child { border-radius: 0; } }
+/* match rows: odds as two bars from the middle, home to the left, away to the right */
+.mprob { width: 84px; }
+.pbar { width: 84px; height: 6px; gap: 4px; border-radius: 0; overflow: visible; }
+.pbar span { flex: 1; display: flex; height: 100%; background: var(--card2); border-radius: 3px; overflow: hidden; }
+.pbar .ph { justify-content: flex-end; }
+.pbar span i { height: 100%; border-radius: 3px; }
+.pbar .ph i { background: var(--fg); } .pbar .pa i { background: var(--muted); }
+/* the match sheet's win, draw, loss bar */
+.tri { height: 8px; gap: 3px; }
+.tri .d { background: var(--line2); } .tri .a { background: var(--muted); opacity: 1; }
+/* tables: lighter heads, your club tinted with a rule in its colour, the chance column as a thin bar */
+th { color: var(--muted); font-weight: 600; }
+tr.kit td { background-color: color-mix(in srgb, var(--kit) 7%, var(--card)); color: var(--fg); font-weight: 600; }
+tr.kit td:first-child { box-shadow: inset 4px 0 0 var(--kit); }
+tr.kit td.pos, tr.kit td.gd, tr.kit td.pct.lo, tr.kit .muted, tr.kit .faint, tr.kit td.d30 span, tr.kit .move { color: var(--muted); }
+tr.kit .ctag[class], tr.kit .live-pill { color: var(--muted); background: var(--card2); }
+td.pct { width: 64px; min-width: 56px; font-weight: 700; font-size: 15px; }
+td.pct[style] { padding-bottom: 13px; background-image: linear-gradient(var(--fg), var(--fg)), linear-gradient(var(--line), var(--line)); background-repeat: no-repeat;
+  background-position: right 14px bottom 6px; background-size: calc((100% - 19px) * var(--p, 0)) 3px, calc(100% - 19px) 3px; }
+td.pct.lo { color: var(--faint); font-weight: 500; font-size: 14px; }
+tr.zl span { color: var(--muted); } tr.zl span::before { border-top: 1px solid var(--fg); }
+/* your team's page and match sheet: white heads with the team colour as a rule on the left */
+.hero, .sheet-kit { background: var(--card); color: var(--fg); box-shadow: inset 4px 0 0 var(--kit); }
+.hero .small, .sheet-kit .muted, .sheet-kit .vs .mid small { color: var(--muted); opacity: 1; }
+.hero .ctag[class] { color: var(--muted); background: var(--card2); }
+.hero .star { color: var(--faint); } .hero .star.on { color: var(--gold); }
+.hero .csub { background: var(--card2); }
+.hero .csub button { color: var(--muted); opacity: 1; }
+.hero .csub button.on { background: var(--card); color: var(--fg); box-shadow: 0 1px 0 var(--line); }
+.cchip.on[style] { background: var(--fg); color: var(--card); box-shadow: inset 0 -3px 0 var(--kit); }
+.tri .w { background: var(--fg); }
+.strip .now { background: var(--kit, var(--fg)); }
+.csub button.on { background: var(--card); box-shadow: 0 1px 0 var(--line); }
+.scrim { background: rgba(20, 24, 29, .35); }
+.ptr { box-shadow: 0 2px 8px rgb(20 24 29 / .15); }

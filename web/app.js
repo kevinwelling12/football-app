@@ -48,7 +48,8 @@ function patch(a, b) {
 }
 
 // ------------------------------------------------------------------ formatting
-const dark = () => matchMedia('(prefers-color-scheme: dark)').matches;
+// Daylight (2026-12-15): the app is always light, so every crest is the light-background one
+const dark = () => false;
 function crest(t, cls = '', dk = dark()) { // dk: the dark-background crest (always on a kit slab)
   if (!t) return `<span class="crest ${cls}"></span>`;
   // local copies (scripts/logos.py clears ESPN's white squares); ESPN's resizer if a new club isn't saved yet
@@ -345,7 +346,7 @@ function matchRow(k, m, { showLeague = false, withDay = false } = {}) {
   else if (m.lh) {
     const p = probsFor(L, m);
     const lead = p.H >= p.A ? [H.a, p.H] : [A.a, p.A];
-    right = `<div class="mprob"><span class="lead">${esc(lead[0])} ${Math.round(lead[1] * 100)}%</span><div class="pbar"><i class="h" style="width:${p.H * 100}%"></i><i class="d" style="width:${p.D * 100}%"></i><i class="a" style="width:${p.A * 100}%"></i></div></div>`;
+    right = `<div class="mprob"><span class="lead">${esc(lead[0])} ${Math.round(lead[1] * 100)}%</span><div class="pbar" aria-hidden="true"><span class="ph"><i style="width:${p.H * 100}%"></i></span><span class="pa"><i style="width:${p.A * 100}%"></i></span></div></div>`;
   }
   const star = t => (fav.has(t.id) ? '<span class="fav">★</span>' : '');
   return `<button class="mrow" data-match="${k}:${m.id}">
@@ -529,7 +530,7 @@ function clubCard(k, i, mine = []) {
   const kit = KIT[t.n];
   // a slab in the team's kit colours (Today, a match coming): name and next match left, the number in doubt right
   if (kit && nm) return `<a class="club-card slab" href="#/clubs/${slugOf(t)}" style="--kit:${kit[0]};--ink:${kit[1]};--edge:${kit[2] || kit[0]}">
-    <div><div class="sl-name">${crest(t, 'md', true)}<b>${name}</b></div><div class="sl-next">${nx}</div><div class="sl-last">${st ? `${ord(st.pos)} ${rules.tag}, ${st.pts} pts. ` : ''}${lx ? `${{ W: 'Won', D: 'Drew', L: 'Lost' }[r]} ${lx}` : ''}</div></div>
+    <div><div class="sl-name">${crest(t, 'md')}<b>${name}</b></div><div class="sl-next">${nx}</div><div class="sl-last">${st ? `${ord(st.pos)} ${rules.tag}, ${st.pts} pts. ` : ''}${lx ? `${{ W: 'Won', D: 'Drew', L: 'Lost' }[r]} ${lx}` : ''}</div></div>
     ${num ? `<div class="sl-num${num[2]}">${num[0]}<small>${esc(num[1])}</small></div>` : '<div></div>'}</a>`;
   return `<a class="club-card" href="#/clubs/${slugOf(t)}">${crest(t, 'lg')}<div><div class="cc-top"><b>${name}</b> ${rules.intl ? '' : `<span class="faint small">${LEAGUES[k].tag}</span> `}<span class="meta">${where}</span></div><div class="meta">${nx}</div>${lx ? `<div class="meta faint"><span class="res ${r}">${r}</span> ${lx}</div>` : ''}</div>
     ${num ? `<div><div class="big-num${num[2]}">${num[0]}</div><div class="tiny muted" style="text-align:right">${esc(num[1])}</div></div>` : '<div></div>'}</a>`;
@@ -613,7 +614,7 @@ const subTabs = sub => `<nav class="csub">${CSUBS.map(([x, n]) => `<button data-
 function teamHead(t, line, page, sub) {
   const fav = favIds(), kit = page && fav.has(t.id) && KIT[t.n];
   const star = `<button class="star ${fav.has(t.id) ? 'on' : ''}" data-star="${t.id}" aria-label="Follow">${fav.has(t.id) ? '★' : '☆'}</button>`;
-  if (kit) return `<div class="hero"><div class="hero-id">${crest(t, 'lg', true)}<div><h2>${esc(t.nat ? clubLabel(t, []) : t.s || t.n)}</h2><div class="small">${line}</div></div>${star}</div>${subTabs(sub)}</div>`;
+  if (kit) return `<div class="hero"><div class="hero-id">${crest(t, 'lg')}<div><h2>${esc(t.nat ? clubLabel(t, []) : t.s || t.n)}</h2><div class="small">${line}</div></div>${star}</div>${subTabs(sub)}</div>`;
   return `<div class="vs" style="grid-template-columns:auto 1fr auto;text-align:left;padding:14px 18px">${crest(t, 'lg')}<div><div style="font-size:19px;font-weight:700">${esc(t.n)}</div><div class="small muted">${line}</div></div>${star}</div>${subTabs(sub)}`;
 }
 // Overview's first block: the next match, big, with its win / draw / loss chances (a tap opens the match sheet)
@@ -883,7 +884,7 @@ function chanceCell(k, i, c) {
   const rules = LEAGUES[k], R = SIM[k], T = R.sim.teams[i];
   const isZone = rules.zones.some(z => z.key === c), champ = c === 'champ' ? champion(k) : null;
   const p = isZone ? T.zone[c] : T.rounds[c] ?? 0, status = isZone ? R.status[c]?.[i] : champ != null ? (champ === i ? 'in' : 'out') : postOut(k, i) ? 'out' : null;
-  return `<td class="pct${!status && (p < 0.05) ? ' lo' : ''}">${pct(p, status)}</td>`;
+  return `<td class="pct${!status && (p < 0.05) ? ' lo' : ''}"${p != null && !status ? ` style="--p:${Math.min(1, Math.max(0, p)).toFixed(3)}"` : ''}>${pct(p, status)}</td>`;
 }
 
 const colLabel = (rules, key) => rules.zones.find(z => z.key === key)?.short || { champ: 'Win', up: 'Up' }[key] || key;
@@ -1096,7 +1097,7 @@ function viewClubs() {
   if (my.length) {
     const sel = my.find(c => slugOf(c.t) === route.club) || my[0];
     const kit = KIT[sel.t.n], kst = kit ? ` style="--kit:${kit[0]};--ink:${kit[1]};--edge:${kit[2] || kit[0]}"` : '';
-    html += `<nav class="club-chips">${my.map(c => `<a class="cchip ${c === sel ? 'on' : ''}" href="#/clubs/${slugOf(c.t)}"${c === sel ? kst : ''}>${crest(c.t, '', c === sel && kit ? true : dark())}<span>${esc(clubLabel(c.t, my))}</span></a>`).join('')}</nav>
+    html += `<nav class="club-chips">${my.map(c => `<a class="cchip ${c === sel ? 'on' : ''}" href="#/clubs/${slugOf(c.t)}"${c === sel ? kst : ''}>${crest(c.t, '', dark())}<span>${esc(clubLabel(c.t, my))}</span></a>`).join('')}</nav>
       <div class="card club-page${kit ? ' kitted' : ''}"${kst}>${clubBody(sel.k, sel.i, true)}</div>`;
   } else html += `<div class="card"><div class="empty">No clubs followed yet: tap ☆ on any club.</div></div>`;
   return html;
@@ -1126,7 +1127,7 @@ function viewExplore() {
 // Elo points and in places on this list (rating 30 days ago, e30, from the sync; a club with no rating then counts at
 // today's). mixed: several leagues on one scale (a League column instead of Goals ±).
 // a table row of one of your teams in its kit colours: [class, style attribute]
-const kitRow = t => { const kit = favIds().has(t.id) && KIT[t.n]; return kit ? [' kit', ` style="--kit:${kit[0]};--ink:${kit[1]}"`, true] : ['', '', dark()]; };
+const kitRow = t => { const kit = favIds().has(t.id) && KIT[t.n]; return kit ? [' kit', ` style="--kit:${kit[0]};--ink:${kit[1]}"`, false] : ['', '', dark()]; };
 function eloTable(rows, mixed, max = rows.length) {
   const fav = favIds();
   // expected goal difference a match against an average side in the club's league (from the attack/defence fit)
@@ -1213,7 +1214,7 @@ function matchSheet(k, id) {
   const when = new Date(m.t).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   let mid = played || live ? `${m.hs}–${m.as}<small>${live ? esc(liveLabel(m)) : m.st === 'pen' ? `Pens ${m.so?.join('–') || ''}` : 'Full time'}</small>` : `${fmtTime(m.t)}<small>${dayLabel(dayKey(m.t))}</small>`;
   // one of your teams playing: the head in its kit colours (a black kit's bar takes its edge colour)
-  const fav = favIds(), mine = fav.has(H.id) ? H : fav.has(A.id) ? A : null, kit = mine && KIT[mine.n], kd = kit ? true : dark();
+  const fav = favIds(), mine = fav.has(H.id) ? H : fav.has(A.id) ? A : null, kit = mine && KIT[mine.n], kd = dark();
   const top = `<div class="head"><div class="small muted">${LEAGUES[k].name}${m.stage ? ' · ' + esc(m.stage.replace(/-+/g, ' ')) : ''} · ${when}${m.tv ? ' · ' + esc(m.tv) : ''}</div></div>
     <div class="vs"><button class="side" data-club="${k}:${m.h}">${crest(H, 'lg', kd)}${esc(H.s)}</button><div class="mid">${mid}</div><button class="side" data-club="${k}:${m.a}">${crest(A, 'lg', kd)}${esc(A.s)}</button></div>`;
   let html = kit ? `<div class="sheet-kit" style="--kit:${kit[0]};--ink:${kit[1]};--edge:${kit[2] || kit[0]}">${top}</div>` : top;
