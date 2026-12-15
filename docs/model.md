@@ -7,6 +7,15 @@
   the Conference League, added 2026-10-13) plus Primeira Liga, Eredivisie, Belgian Pro League, Scottish Premiership,
   Süper Lig, 2. Bundesliga, Leagues Cup and Concacaf Champions Cup. The extra ones only feed ratings: they put every
   UEFA cup club on one scale, give promoted clubs a real history, and link MLS with Liga MX.
+- Since 2026-12-15 (Kevin), every European men's club competition ESPN has also feeds the Europe pool, rating-only
+  (50,330 matches, 62,893 -> 113,223): Austria, Greece, Denmark, Switzerland (ESPN stops in September 2025), Russia,
+  Norway and Sweden; LaLiga 2, Serie B, Ligue 2, Eerste Divisie, Scottish Championship, National League; Copa del Rey,
+  Coppa Italia, Coupe de France (from round 7), KNVB Beker, Taca de Portugal (2021 on), Scottish Cup and League Cup,
+  EFL Trophy (half Elo step: rested sides and under-21s); the super cups; UEFA Super Cup and qualifying (×1.25, from
+  2020/2021). Walk-forward test, tracked leagues 2021 on, same tuned settings: log loss 0.9899 -> 0.9897 overall
+  (Conference League 0.959 -> 0.942, Serie A 0.979 -> 0.977; Europa League 0.942 -> 0.950, UCL 0.886 -> 0.890), market
+  blend unchanged. First-appearance levels (ratings.mjs ELO_START) were set 60 below a first guess, which tested better
+  (0.9898) and stopped cup wins over overrated newcomers lifting every big club.
 - Liga MX: ESPN's season 2016-2021 = calendar year, 2022 = Jan 2022 to May 2023 (three tournaments), 2023 on = Jul-May.
   Each match carries `tn` (A2026 = Apertura 2026, C2027 = Clausura 2027, from ESPN's season-type slug); Play-In,
   reclassification and Liguilla matches carry `stage`.

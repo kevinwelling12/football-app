@@ -13,11 +13,11 @@ const ELO_START = { epl: 1650, esp: 1630, ger: 1610, bl: 1610, ita: 1610, fra: 1
   eng3: ENG3, eng4: ENG4, flc: ENG4, fac: NONLEAGUE, dfb: GER3, usoc: USOC,
   // added 2026-12-15 (rough levels; ten seasons of UEFA matches settle them): other top flights, second tiers, and a
   // club first seen in a domestic cup comes from below the leagues we load; in UEFA qualifying, from a small league
-  aut: 1440, gre: 1440, sui: 1440, den: 1420, rus: 1450, nor: 1400, swe: 1390,
-  esp2: 1450, ita2: 1430, fra2: 1400, ned2: 1320, sco2: 1260, eng5: NONLEAGUE,
-  cdr: NONLEAGUE, cit: 1400, cdf: 1100, knvb: NONLEAGUE, tdp: 1100, scup: 1050, slc: 1150, eflt: ENG4,
-  sesp: 1600, sita: 1580, sger: 1580, seng: 1620, sfra: 1550, sned: 1500, suefa: 1650,
-  uclq: 1300, uelq: 1300, ueclq: 1250 };
+  aut: 1380, gre: 1380, sui: 1380, den: 1360, rus: 1390, nor: 1340, swe: 1330,
+  esp2: 1390, ita2: 1370, fra2: 1340, ned2: 1260, sco2: 1200, eng5: NONLEAGUE,
+  cdr: NONLEAGUE, cit: 1340, cdf: 1040, knvb: NONLEAGUE, tdp: 1040, scup: 990, slc: 1090, eflt: ENG4,
+  sesp: 1540, sita: 1520, sger: 1520, seng: 1560, sfra: 1490, sned: 1440, suefa: 1590,
+  uclq: 1240, uelq: 1240, ueclq: 1190 };
 
 // Incremental, so a walk-forward test can read ratings as of any day: elo.add(m) in time order, elo.R = ratings now.
 export class Elo {
