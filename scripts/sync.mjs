@@ -10,6 +10,8 @@ import { fetchSeason, getJSON, pool } from './lib/espn.mjs';
 import { loadPool, POOLS, poolOf, played, dayNum } from './lib/history.mjs';
 import { Elo, fitShotModel, fitStrength, rates } from './lib/ratings.mjs';
 import { matchGrid, grid, outcomes } from '../web/engine.js';
+import { labelPostseason } from '../web/sim.js';
+import { LEAGUES as WEB } from '../web/leagues.js';
 import { walkForward, DEFAULT } from './backtest.mjs';
 
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; };
@@ -189,7 +191,7 @@ async function publish() {
         const [lh, la] = rates(fit, { ...m, lg: bk }, elo.R, P);
         return { id: m.id, t: m.t, h: idx[m.h], a: idx[m.a], st: m.st, lh: +lh.toFixed(3), la: +la.toFixed(3), ...(m.tv ? { tv: m.tv } : {}) };
       });
-      const L = { key: k, season: intl ? ed ?? season : season, ...(next.length ? { next } : {}), ...(tour ? { tour: tourName(tour) } : {}), updated: index.updated, teams, base, ucl: fit.base.ucl, P: Pm, model: { ...P, shots: sm, test: params[pl]?.byLeague?.[k] }, matches };
+      const L = { key: k, season: intl ? ed ?? season : season, ...(next.length ? { next } : {}), ...(tour ? { tour: tourName(tour) } : {}), updated: index.updated, teams, base, ucl: fit.base.ucl, P: Pm, model: { ...P, shots: sm, test: params[pl]?.byLeague?.[k] }, matches: WEB[k]?.playoffs && !WEB[k]?.ko ? labelPostseason(matches) : matches };
       fs.writeFileSync(`web/data/${k}.json`, JSON.stringify(L));
       index.leagues[k] = { teams: teams.length, matches: matches.length, played: matches.filter(m => m.hs != null && m.st !== 'live').length };
       report.push(`${k}: published ${teams.length} clubs, ${matches.length} matches, market weight ${mktW}`);

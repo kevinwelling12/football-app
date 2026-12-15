@@ -18,6 +18,14 @@ export function prepare(L, entries = {}, live = {}) {
 }
 
 export const regular = matches => matches.filter(m => !m.stage);
+// ESPN leaves some play-off matches without a round (the 2026 MLS Cup final): in a league with play-offs, a match with
+// no stage dated after the play-offs began is a play-off match, the last round, so 'final'. Without this it counts as
+// a league match: in the table, the season simulation and the match rating. Used by the page and by sync.
+export function labelPostseason(matches) {
+  let first = null; for (const m of matches) if (m.stage && (first == null || m.t < first)) first = m.t;
+  if (first == null || !matches.some(m => !m.stage && m.t > first)) return matches;
+  return matches.map(m => (!m.stage && m.t > first ? { ...m, stage: 'final' } : m));
+}
 // who won a played match (a shootout decides a level one), or null for a draw or a match not played
 export const matchWinner = m => (!isPlayed(m) ? null : m.so ? (m.so[0] > m.so[1] ? m.h : m.a) : m.hs > m.as ? m.h : m.hs < m.as ? m.a : null);
 

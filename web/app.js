@@ -1,6 +1,6 @@
 // Football: page shell, data, live scores, views. Views are plain template strings rendered into #view.
 import { LEAGUES, ORDER, MAIN, FAVORITES, DROPPED, FAV_NATIONS, KIT, CUPS, INTL, ALL, DOMESTIC, useSeason } from './leagues.js';
-import { prepare, standings, isPlayed, regular, simulate, decidedWinner, matchWinner } from './sim.js';
+import { prepare, standings, isPlayed, regular, simulate, decidedWinner, matchWinner, labelPostseason } from './sim.js';
 import { matchGrid, outcomes, liveGrid, marketProbs, grid as dcGrid, advance, W } from './engine.js';
 import { statuses, scenarios as scenFor, describe } from './clinch.js';
 import { parseEvent } from './espn.js';
@@ -136,7 +136,7 @@ async function loadData() {
   await Promise.all(ALL.map(async k => { try {
     const r = await fetch(`data/${k}.json`, { cache: 'no-cache' });
     if (r.ok) {
-      const L = await r.json(); L.byId = new Map(L.matches.map(m => [m.id, m])); if (LEAGUES[k].intl) for (const t of L.teams) t.nat = LEAGUES[k].intl; useSeason(k, L.season); D[k] = L;
+      const L = await r.json(); if (LEAGUES[k].playoffs && !LEAGUES[k].ko) L.matches = labelPostseason(L.matches); L.byId = new Map(L.matches.map(m => [m.id, m])); if (LEAGUES[k].intl) for (const t of L.teams) t.nat = LEAGUES[k].intl; useSeason(k, L.season); D[k] = L;
       // a published final wins over the last live score polled before it (finished matches are no longer polled)
       for (const m of L.matches) if (isPlayed(m)) delete LIVE[k]?.[m.id];
     }
@@ -1234,9 +1234,11 @@ function ratingOf(k, m) {
   RATED.set(key, r); return r;
 }
 function koRating(k, m, g) {
-  const suffix = s => (s || '').split('---').pop();
-  const pairs = new Set(aheadOf(k).filter(x => x.stage && suffix(x.stage) === suffix(m.stage)).map(x => [x.h, x.a].sort().join('-')));
-  const prize = RT.koPrize(k, pairs.size), po = outcomes(g), pv = [po.H, po.D, po.A];
+  // ties left at this stage: a conference's round counts every conference ('eastern-conference-playoffs---final' is
+  // two ties, one a side; the MLS Cup 'final' one)
+  const pairs = new Set(aheadOf(k).filter(x => x.stage === m.stage).map(x => [x.h, x.a].sort().join('-')));
+  const confs = /conference/.test(m.stage) ? new Set(aheadOf(k).map(x => /^(.*conference)/.exec(x.stage || '')?.[1]).filter(Boolean)).size : 1;
+  const prize = RT.koPrize(k, pairs.size * Math.max(1, confs)), po = outcomes(g), pv = [po.H, po.D, po.A];
   const res = (h, a) => (h > a ? 0 : h === a ? 1 : 2);
   // P(home side through) given this match's result, for one leg that settles the tie (single match or second leg)
   const settle = (g1, lh, la, carry, away, et) => {

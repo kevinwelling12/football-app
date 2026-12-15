@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { statuses } from '../web/clinch.js';
-import { simulate, standings } from '../web/sim.js';
+import { simulate, standings, labelPostseason } from '../web/sim.js';
 import { rng, grid, advance } from '../web/engine.js';
 
 const ZONES = [{ key: 'title', from: 1, to: 1 }, { key: 'top2', from: 1, to: 2 }, { key: 'mid', from: 3, to: 4 }, { key: 'bot', from: 5, to: 6 }];
@@ -101,4 +101,13 @@ test('away goals: a level aggregate goes to the side with more away goals, then 
   assert.ok(advance(g, 1.3, 1.3, { et: false, away: [0, 0] }) < 0.5);
   // with no away goals at all (0-0, 0-0) it is a coin flip: the home side's chance equals the plain case
   assert.equal(advance(grid(0.001, 0.001), 0.001, 0.001, { et: false, away: [0, 0] }).toFixed(2), '0.50');
+});
+
+test('a postseason game with no stage label (a cup final) is labelled final, league games are not', () => {
+  const ms = [{ id: 'a', t: day(1), h: 0, a: 1 }, { id: 'b', t: day(5), h: 0, a: 2, stage: 'conference-final' }, { id: 'c', t: day(9), h: 0, a: 3 }];
+  const out = labelPostseason(ms);
+  assert.equal(out[0].stage, undefined);
+  assert.equal(out[1].stage, 'conference-final');
+  assert.equal(out[2].stage, 'final');
+  const none = ms.slice(0, 1); assert.equal(labelPostseason(none), none);
 });
