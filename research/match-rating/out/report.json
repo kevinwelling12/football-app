@@ -1,0 +1,923 @@
+{
+ "competitiveness": {
+  "C_diff": {
+   "auc_close_finish": 0.5795,
+   "auc_draw": 0.5558
+  },
+  "C_ent": {
+   "auc_close_finish": 0.5841,
+   "auc_draw": 0.5587
+  },
+  "C_close": {
+   "auc_close_finish": 0.5927,
+   "auc_draw": 0.5617
+  },
+  "C_ratio": {
+   "auc_close_finish": 0.5782,
+   "auc_draw": 0.5552
+  }
+ },
+ "leverage": {
+  "L_range2": {
+   "spearman_realized": 0.6926,
+   "top10pct_capture": 0.231
+  },
+  "L_exp2": {
+   "spearman_realized": 0.7288,
+   "top10pct_capture": 0.2336
+  },
+  "L_exp": {
+   "spearman_realized": 0.7645,
+   "top10pct_capture": 0.2483
+  },
+  "L_sd": {
+   "spearman_realized": 0.7523,
+   "top10pct_capture": 0.2471
+  }
+ },
+ "importance": {
+  "I_live": {
+   "spearman_realized": 0.5931
+  },
+  "I_max": {
+   "spearman_realized": 0.5758
+  },
+  "I_prize": {
+   "spearman_realized": 0.4444
+  }
+ },
+ "tv_counts": {
+  "bl": {
+   "count": 739,
+   "sum": 14
+  },
+  "epl": {
+   "count": 909,
+   "sum": 492
+  },
+  "esp": {
+   "count": 1140,
+   "sum": 26
+  },
+  "ita": {
+   "count": 851,
+   "sum": 32
+  },
+  "ucl": {
+   "count": 522,
+   "sum": 75
+  }
+ },
+ "tv_auc_components": {
+  "Q_mean": {
+   "bl": 0.881,
+   "epl": 0.625,
+   "esp": 0.854,
+   "ita": 0.501,
+   "ucl": 0.521
+  },
+  "Q_min": {
+   "bl": 0.855,
+   "epl": 0.6,
+   "esp": 0.667,
+   "ita": 0.541,
+   "ucl": 0.58
+  },
+  "Q_soft": {
+   "bl": 0.888,
+   "epl": 0.62,
+   "esp": 0.805,
+   "ita": 0.51,
+   "ucl": 0.553
+  },
+  "Q_max": {
+   "bl": 0.836,
+   "epl": 0.614,
+   "esp": 0.851,
+   "ita": 0.476,
+   "ucl": 0.452
+  },
+  "C_diff": {
+   "bl": 0.456,
+   "epl": 0.495,
+   "esp": 0.298,
+   "ita": 0.546,
+   "ucl": 0.582
+  },
+  "C_ent": {
+   "bl": 0.449,
+   "epl": 0.496,
+   "esp": 0.276,
+   "ita": 0.545,
+   "ucl": 0.585
+  },
+  "C_close": {
+   "bl": 0.418,
+   "epl": 0.497,
+   "esp": 0.216,
+   "ita": 0.551,
+   "ucl": 0.598
+  },
+  "C_ratio": {
+   "bl": 0.459,
+   "epl": 0.494,
+   "esp": 0.31,
+   "ita": 0.546,
+   "ucl": 0.581
+  },
+  "L_range2": {
+   "bl": 0.632,
+   "epl": 0.578,
+   "esp": 0.653,
+   "ita": 0.53,
+   "ucl": 0.591
+  },
+  "L_exp2": {
+   "bl": 0.575,
+   "epl": 0.587,
+   "esp": 0.642,
+   "ita": 0.529,
+   "ucl": 0.614
+  },
+  "L_exp": {
+   "bl": 0.613,
+   "epl": 0.606,
+   "esp": 0.663,
+   "ita": 0.493,
+   "ucl": 0.593
+  },
+  "L_sd": {
+   "bl": 0.64,
+   "epl": 0.603,
+   "esp": 0.661,
+   "ita": 0.493,
+   "ucl": 0.577
+  },
+  "I_live": {
+   "bl": 0.502,
+   "epl": 0.569,
+   "esp": 0.706,
+   "ita": 0.602,
+   "ucl": 0.646
+  },
+  "I_max": {
+   "bl": 0.547,
+   "epl": 0.555,
+   "esp": 0.672,
+   "ita": 0.633,
+   "ucl": 0.59
+  },
+  "I_prize": {
+   "bl": 0.539,
+   "epl": 0.575,
+   "esp": 0.817,
+   "ita": 0.624,
+   "ucl": 0.629
+  }
+ },
+ "picked": {
+  "Q": "Q_soft",
+  "C": "C_close",
+  "L": "L_exp",
+  "I": "I_prize"
+ },
+ "component_corr": {
+  "pQ": {
+   "pQ": 1.0,
+   "pC": -0.29,
+   "pL": 0.2,
+   "pI": 0.12
+  },
+  "pC": {
+   "pQ": -0.29,
+   "pC": 1.0,
+   "pL": -0.15,
+   "pI": -0.15
+  },
+  "pL": {
+   "pQ": 0.2,
+   "pC": -0.15,
+   "pL": 1.0,
+   "pI": 0.56
+  },
+  "pI": {
+   "pQ": 0.12,
+   "pC": -0.15,
+   "pL": 0.56,
+   "pI": 1.0
+  }
+ },
+ "pca_weights": {
+  "rQ": 0.106,
+  "rC": 0.062,
+  "rL": 0.419,
+  "rI": 0.412
+ },
+ "learned_tv_weights": {
+  "rQ": 0.606,
+  "rC": 0.0,
+  "rL": 0.218,
+  "rI": 0.175
+ },
+ "learned_tv_raw_coef": {
+  "rQ": 2.208,
+  "rC": -0.052,
+  "rL": 0.795,
+  "rI": 0.639
+ },
+ "learned_tv_oos_auc_by_season": [
+  [
+   2024,
+   0.606
+  ],
+  [
+   2025,
+   0.636
+  ],
+  [
+   2026,
+   0.542
+  ]
+ ],
+ "learned_drama_weights": {
+  "rQ": 0.029,
+  "rC": 0.021,
+  "rL": 0.95,
+  "rI": 0.0
+ },
+ "learned_drama_raw": {
+  "rQ": 0.149,
+  "rC": 0.107,
+  "rL": 4.889,
+  "rI": -0.217
+ },
+ "learned_drama_oos_spearman": [
+  [
+   2017,
+   0.526
+  ],
+  [
+   2018,
+   0.493
+  ],
+  [
+   2019,
+   0.424
+  ],
+  [
+   2020,
+   0.497
+  ],
+  [
+   2021,
+   0.456
+  ],
+  [
+   2022,
+   0.485
+  ],
+  [
+   2023,
+   0.503
+  ],
+  [
+   2024,
+   0.49
+  ],
+  [
+   2025,
+   0.5
+  ]
+ ],
+ "drivers": {
+  "A_equal": {
+   "Quality": 0.318,
+   "Competitiveness": 0.222,
+   "Leverage": 0.436,
+   "Importance": 0.024
+  },
+  "A2_equal_range": {
+   "Quality": 0.362,
+   "Competitiveness": 0.289,
+   "Leverage": 0.326,
+   "Importance": 0.023
+  },
+  "A3_expert_range": {
+   "Quality": 0.35,
+   "Competitiveness": 0.166,
+   "Leverage": 0.433,
+   "Importance": 0.051
+  },
+  "B_geometric": {
+   "Quality": 0.45,
+   "Competitiveness": 0.244,
+   "Leverage": 0.24,
+   "Importance": 0.066
+  },
+  "D_either": {
+   "Quality": 0.273,
+   "Competitiveness": 0.18,
+   "Leverage": 0.473,
+   "Importance": 0.073
+  },
+  "E_stakes_x_show": {
+   "Quality": 0.376,
+   "Competitiveness": 0.315,
+   "Leverage": 0.247,
+   "Importance": 0.063
+  },
+  "G_ladder": {
+   "Quality": 0.367,
+   "Competitiveness": 0.155,
+   "Leverage": 0.425,
+   "Importance": 0.053
+  },
+  "F_pca": {
+   "Quality": 0.206,
+   "Competitiveness": 0.062,
+   "Leverage": 0.606,
+   "Importance": 0.127
+  },
+  "C_learned_tv": {
+   "Quality": 0.659,
+   "Competitiveness": 0.022,
+   "Leverage": 0.214,
+   "Importance": 0.104
+  },
+  "H_learned_drama": {
+   "Quality": 0.041,
+   "Competitiveness": 0.003,
+   "Leverage": 0.669,
+   "Importance": 0.287
+  }
+ },
+ "candidates": {
+  "A_equal": {
+   "tv_auc_epl": 0.61,
+   "tv_auc_other": 0.595,
+   "spearman_realized_swing": 0.588,
+   "spearman_drama": 0.382,
+   "auc_close_finish": 0.517
+  },
+  "A2_equal_range": {
+   "tv_auc_epl": 0.624,
+   "tv_auc_other": 0.652,
+   "spearman_realized_swing": 0.536,
+   "spearman_drama": 0.372,
+   "auc_close_finish": 0.528
+  },
+  "A3_expert_range": {
+   "tv_auc_epl": 0.631,
+   "tv_auc_other": 0.696,
+   "spearman_realized_swing": 0.612,
+   "spearman_drama": 0.413,
+   "auc_close_finish": 0.506
+  },
+  "B_geometric": {
+   "tv_auc_epl": 0.623,
+   "tv_auc_other": 0.669,
+   "spearman_realized_swing": 0.462,
+   "spearman_drama": 0.332,
+   "auc_close_finish": 0.516
+  },
+  "D_either": {
+   "tv_auc_epl": 0.626,
+   "tv_auc_other": 0.647,
+   "spearman_realized_swing": 0.648,
+   "spearman_drama": 0.429,
+   "auc_close_finish": 0.514
+  },
+  "E_stakes_x_show": {
+   "tv_auc_epl": 0.623,
+   "tv_auc_other": 0.651,
+   "spearman_realized_swing": 0.476,
+   "spearman_drama": 0.339,
+   "auc_close_finish": 0.533
+  },
+  "G_ladder": {
+   "tv_auc_epl": 0.63,
+   "tv_auc_other": 0.703,
+   "spearman_realized_swing": 0.603,
+   "spearman_drama": 0.407,
+   "auc_close_finish": 0.503
+  },
+  "F_pca": {
+   "tv_auc_epl": 0.616,
+   "tv_auc_other": 0.653,
+   "spearman_realized_swing": 0.705,
+   "spearman_drama": 0.458,
+   "auc_close_finish": 0.496
+  },
+  "C_learned_tv": {
+   "tv_auc_epl": 0.636,
+   "tv_auc_other": 0.759,
+   "spearman_realized_swing": 0.396,
+   "spearman_drama": 0.279,
+   "auc_close_finish": 0.467
+  },
+  "H_learned_drama": {
+   "tv_auc_epl": 0.609,
+   "tv_auc_other": 0.648,
+   "spearman_realized_swing": 0.765,
+   "spearman_drama": 0.488,
+   "auc_close_finish": 0.489
+  }
+ },
+ "candidate_rank_corr": {
+  "A_equal": {
+   "A_equal": 1.0,
+   "A2_equal_range": 0.73,
+   "A3_expert_range": 0.75,
+   "B_geometric": 0.61,
+   "D_either": 0.81,
+   "E_stakes_x_show": 0.66,
+   "G_ladder": 0.73,
+   "F_pca": 0.75,
+   "C_learned_tv": 0.5,
+   "H_learned_drama": 0.58
+  },
+  "A2_equal_range": {
+   "A_equal": 0.73,
+   "A2_equal_range": 1.0,
+   "A3_expert_range": 0.85,
+   "B_geometric": 0.82,
+   "D_either": 0.81,
+   "E_stakes_x_show": 0.92,
+   "G_ladder": 0.83,
+   "F_pca": 0.65,
+   "C_learned_tv": 0.58,
+   "H_learned_drama": 0.51
+  },
+  "A3_expert_range": {
+   "A_equal": 0.75,
+   "A2_equal_range": 0.85,
+   "A3_expert_range": 1.0,
+   "B_geometric": 0.79,
+   "D_either": 0.87,
+   "E_stakes_x_show": 0.78,
+   "G_ladder": 0.97,
+   "F_pca": 0.77,
+   "C_learned_tv": 0.66,
+   "H_learned_drama": 0.61
+  },
+  "B_geometric": {
+   "A_equal": 0.61,
+   "A2_equal_range": 0.82,
+   "A3_expert_range": 0.79,
+   "B_geometric": 1.0,
+   "D_either": 0.7,
+   "E_stakes_x_show": 0.83,
+   "G_ladder": 0.79,
+   "F_pca": 0.57,
+   "C_learned_tv": 0.72,
+   "H_learned_drama": 0.43
+  },
+  "D_either": {
+   "A_equal": 0.81,
+   "A2_equal_range": 0.81,
+   "A3_expert_range": 0.87,
+   "B_geometric": 0.7,
+   "D_either": 1.0,
+   "E_stakes_x_show": 0.74,
+   "G_ladder": 0.85,
+   "F_pca": 0.83,
+   "C_learned_tv": 0.55,
+   "H_learned_drama": 0.66
+  },
+  "E_stakes_x_show": {
+   "A_equal": 0.66,
+   "A2_equal_range": 0.92,
+   "A3_expert_range": 0.78,
+   "B_geometric": 0.83,
+   "D_either": 0.74,
+   "E_stakes_x_show": 1.0,
+   "G_ladder": 0.77,
+   "F_pca": 0.58,
+   "C_learned_tv": 0.57,
+   "H_learned_drama": 0.44
+  },
+  "G_ladder": {
+   "A_equal": 0.73,
+   "A2_equal_range": 0.83,
+   "A3_expert_range": 0.97,
+   "B_geometric": 0.79,
+   "D_either": 0.85,
+   "E_stakes_x_show": 0.77,
+   "G_ladder": 1.0,
+   "F_pca": 0.76,
+   "C_learned_tv": 0.68,
+   "H_learned_drama": 0.6
+  },
+  "F_pca": {
+   "A_equal": 0.75,
+   "A2_equal_range": 0.65,
+   "A3_expert_range": 0.77,
+   "B_geometric": 0.57,
+   "D_either": 0.83,
+   "E_stakes_x_show": 0.58,
+   "G_ladder": 0.76,
+   "F_pca": 1.0,
+   "C_learned_tv": 0.51,
+   "H_learned_drama": 0.77
+  },
+  "C_learned_tv": {
+   "A_equal": 0.5,
+   "A2_equal_range": 0.58,
+   "A3_expert_range": 0.66,
+   "B_geometric": 0.72,
+   "D_either": 0.55,
+   "E_stakes_x_show": 0.57,
+   "G_ladder": 0.68,
+   "F_pca": 0.51,
+   "C_learned_tv": 1.0,
+   "H_learned_drama": 0.38
+  },
+  "H_learned_drama": {
+   "A_equal": 0.58,
+   "A2_equal_range": 0.51,
+   "A3_expert_range": 0.61,
+   "B_geometric": 0.43,
+   "D_either": 0.66,
+   "E_stakes_x_show": 0.44,
+   "G_ladder": 0.6,
+   "F_pca": 0.77,
+   "C_learned_tv": 0.38,
+   "H_learned_drama": 1.0
+  }
+ },
+ "dead_rubber_mean": {
+  "A_equal": 9.3,
+  "A2_equal_range": 1.7,
+  "A3_expert_range": 1.6,
+  "B_geometric": 1.6,
+  "D_either": 2.2,
+  "E_stakes_x_show": 1.7,
+  "G_ladder": 2.1,
+  "F_pca": 1.5,
+  "C_learned_tv": 6.9,
+  "H_learned_drama": 1.5
+ },
+ "n_dead": 645,
+ "known": [
+  {
+   "id": "513466",
+   "match": "Brighton v Man City",
+   "date": "2019-05-12",
+   "why": "EPL title, final day",
+   "A_equal": 66.1,
+   "A2_equal_range": 79.5,
+   "A3_expert_range": 92.4,
+   "B_geometric": 76.9,
+   "D_either": 97.4,
+   "E_stakes_x_show": 68.9,
+   "G_ladder": 92.6,
+   "F_pca": 97.9,
+   "C_learned_tv": 86.4,
+   "H_learned_drama": 99.5,
+   "pQ": 75.5,
+   "pC": 11.8,
+   "pL": 99.7,
+   "pI": 45.4,
+   "rQ": 52.2,
+   "rC": 47.4,
+   "rL": 100.0,
+   "rI": 90.0
+  },
+  {
+   "id": "605659",
+   "match": "Man City v Aston Villa",
+   "date": "2022-05-22",
+   "why": "EPL title, final day",
+   "A_equal": 76.3,
+   "A2_equal_range": 92.9,
+   "A3_expert_range": 97.9,
+   "B_geometric": 88.1,
+   "D_either": 98.4,
+   "E_stakes_x_show": 90.5,
+   "G_ladder": 98.1,
+   "F_pca": 99.1,
+   "C_learned_tv": 98.2,
+   "H_learned_drama": 99.7,
+   "pQ": 96.0,
+   "pC": 8.4,
+   "pL": 99.9,
+   "pI": 45.4,
+   "rQ": 81.6,
+   "rC": 40.0,
+   "rL": 100.0,
+   "rI": 90.0
+  },
+  {
+   "id": "513635",
+   "match": "Man City v Liverpool",
+   "date": "2019-01-03",
+   "why": "EPL title race, January",
+   "A_equal": 99.4,
+   "A2_equal_range": 99.7,
+   "A3_expert_range": 99.6,
+   "B_geometric": 99.7,
+   "D_either": 99.3,
+   "E_stakes_x_show": 99.8,
+   "G_ladder": 99.6,
+   "F_pca": 99.1,
+   "C_learned_tv": 99.6,
+   "H_learned_drama": 92.6,
+   "pQ": 99.4,
+   "pC": 53.3,
+   "pL": 89.8,
+   "pI": 100.0,
+   "rQ": 98.5,
+   "rC": 77.2,
+   "rL": 80.0,
+   "rI": 100.0
+  },
+  {
+   "id": "638148",
+   "match": "Man City v Arsenal",
+   "date": "2023-04-26",
+   "why": "EPL title race",
+   "A_equal": 97.0,
+   "A2_equal_range": 98.9,
+   "A3_expert_range": 99.5,
+   "B_geometric": 98.1,
+   "D_either": 99.1,
+   "E_stakes_x_show": 98.8,
+   "G_ladder": 99.5,
+   "F_pca": 99.5,
+   "C_learned_tv": 99.9,
+   "H_learned_drama": 97.4,
+   "pQ": 99.9,
+   "pC": 15.0,
+   "pL": 97.0,
+   "pI": 100.0,
+   "rQ": 100.0,
+   "rC": 52.8,
+   "rL": 88.2,
+   "rI": 100.0
+  },
+  {
+   "id": "517641",
+   "match": "Bayern v Dortmund",
+   "date": "2019-04-06",
+   "why": "BL title race",
+   "A_equal": 94.5,
+   "A2_equal_range": 90.4,
+   "A3_expert_range": 96.2,
+   "B_geometric": 87.1,
+   "D_either": 99.2,
+   "E_stakes_x_show": 85.4,
+   "G_ladder": 96.3,
+   "F_pca": 99.2,
+   "C_learned_tv": 93.6,
+   "H_learned_drama": 98.6,
+   "pQ": 87.2,
+   "pC": 11.5,
+   "pL": 98.6,
+   "pI": 100.0,
+   "rQ": 64.8,
+   "rC": 46.9,
+   "rL": 93.7,
+   "rI": 100.0
+  },
+  {
+   "id": "638737",
+   "match": "Dortmund v Mainz",
+   "date": "2023-05-27",
+   "why": "BL title, final day",
+   "A_equal": 64.5,
+   "A2_equal_range": 71.5,
+   "A3_expert_range": 90.7,
+   "B_geometric": 67.7,
+   "D_either": 97.1,
+   "E_stakes_x_show": 56.9,
+   "G_ladder": 91.3,
+   "F_pca": 97.6,
+   "C_learned_tv": 87.3,
+   "H_learned_drama": 99.4,
+   "pQ": 77.0,
+   "pC": 7.7,
+   "pL": 99.7,
+   "pI": 45.4,
+   "rQ": 53.5,
+   "rC": 38.3,
+   "rL": 100.0,
+   "rI": 90.0
+  },
+  {
+   "id": "614551",
+   "match": "Sassuolo v Milan",
+   "date": "2022-05-22",
+   "why": "Serie A title, final day",
+   "A_equal": 77.6,
+   "A2_equal_range": 92.7,
+   "A3_expert_range": 96.4,
+   "B_geometric": 91.5,
+   "D_either": 98.4,
+   "E_stakes_x_show": 90.3,
+   "G_ladder": 96.3,
+   "F_pca": 98.6,
+   "C_learned_tv": 88.6,
+   "H_learned_drama": 99.6,
+   "pQ": 79.5,
+   "pC": 27.5,
+   "pL": 99.9,
+   "pI": 45.4,
+   "rQ": 55.8,
+   "rC": 65.2,
+   "rL": 100.0,
+   "rI": 90.0
+  },
+  {
+   "id": "581825",
+   "match": "Valladolid v Atl\u00e9tico",
+   "date": "2021-05-22",
+   "why": "La Liga title, final day",
+   "A_equal": 92.0,
+   "A2_equal_range": 88.7,
+   "A3_expert_range": 92.7,
+   "B_geometric": 82.6,
+   "D_either": 98.7,
+   "E_stakes_x_show": 82.6,
+   "G_ladder": 92.3,
+   "F_pca": 98.4,
+   "C_learned_tv": 74.5,
+   "H_learned_drama": 98.7,
+   "pQ": 57.4,
+   "pC": 36.8,
+   "pL": 98.8,
+   "pI": 94.3,
+   "rQ": 38.9,
+   "rC": 70.5,
+   "rL": 94.6,
+   "rI": 97.9
+  },
+  {
+   "id": "572896",
+   "match": "Angers v Lille",
+   "date": "2021-05-23",
+   "why": "Ligue 1 title, final day",
+   "A_equal": 68.9,
+   "A2_equal_range": 85.1,
+   "A3_expert_range": 90.7,
+   "B_geometric": 74.8,
+   "D_either": 97.7,
+   "E_stakes_x_show": 77.8,
+   "G_ladder": 90.3,
+   "F_pca": 97.6,
+   "C_learned_tv": 65.6,
+   "H_learned_drama": 99.5,
+   "pQ": 44.9,
+   "pC": 46.8,
+   "pL": 99.9,
+   "pI": 45.4,
+   "rQ": 31.6,
+   "rC": 74.8,
+   "rL": 100.0,
+   "rI": 90.0
+  },
+  {
+   "id": "538699",
+   "match": "Liverpool v Barcelona",
+   "date": "2019-05-07",
+   "why": "UCL semi, 2nd leg",
+   "A_equal": 94.4,
+   "A2_equal_range": 98.9,
+   "A3_expert_range": 98.3,
+   "B_geometric": 98.7,
+   "D_either": 98.0,
+   "E_stakes_x_show": 98.9,
+   "G_ladder": 98.8,
+   "F_pca": 95.8,
+   "C_learned_tv": 99.3,
+   "H_learned_drama": 64.5,
+   "pQ": 99.8,
+   "pC": 41.2,
+   "pL": 56.7,
+   "pI": 99.2,
+   "rQ": 100.0,
+   "rC": 72.5,
+   "rL": 69.7,
+   "rI": 98.5
+  },
+  {
+   "id": "634249",
+   "match": "Real Madrid v Man City",
+   "date": "2022-05-04",
+   "why": "UCL semi, 2nd leg",
+   "A_equal": 97.9,
+   "A2_equal_range": 99.8,
+   "A3_expert_range": 99.9,
+   "B_geometric": 99.6,
+   "D_either": 99.9,
+   "E_stakes_x_show": 99.7,
+   "G_ladder": 99.9,
+   "F_pca": 99.9,
+   "C_learned_tv": 99.9,
+   "H_learned_drama": 99.4,
+   "pQ": 99.9,
+   "pC": 21.4,
+   "pL": 99.2,
+   "pI": 99.2,
+   "rQ": 100.0,
+   "rC": 60.3,
+   "rL": 97.7,
+   "rI": 98.5
+  },
+  {
+   "id": "539938",
+   "match": "Spurs v Liverpool",
+   "date": "2019-06-01",
+   "why": "UCL final",
+   "A_equal": 99.8,
+   "A2_equal_range": 100.0,
+   "A3_expert_range": 100.0,
+   "B_geometric": 100.0,
+   "D_either": 100.0,
+   "E_stakes_x_show": 100.0,
+   "G_ladder": 100.0,
+   "F_pca": 100.0,
+   "C_learned_tv": 99.5,
+   "H_learned_drama": 100.0,
+   "pQ": 98.4,
+   "pC": 59.5,
+   "pL": 100.0,
+   "pI": 100.0,
+   "rQ": 90.9,
+   "rC": 79.3,
+   "rL": 100.0,
+   "rI": 100.0
+  },
+  {
+   "id": "702410",
+   "match": "Dortmund v Real Madrid",
+   "date": "2024-06-01",
+   "why": "UCL final",
+   "A_equal": 98.9,
+   "A2_equal_range": 99.9,
+   "A3_expert_range": 100.0,
+   "B_geometric": 99.9,
+   "D_either": 100.0,
+   "E_stakes_x_show": 99.9,
+   "G_ladder": 100.0,
+   "F_pca": 100.0,
+   "C_learned_tv": 99.9,
+   "H_learned_drama": 100.0,
+   "pQ": 99.2,
+   "pC": 32.4,
+   "pL": 100.0,
+   "pI": 100.0,
+   "rQ": 96.1,
+   "rC": 68.1,
+   "rL": 100.0,
+   "rI": 100.0
+  },
+  {
+   "id": "733620",
+   "match": "PSG v Inter Milan",
+   "date": "2025-05-31",
+   "why": "UCL final",
+   "A_equal": 98.3,
+   "A2_equal_range": 99.9,
+   "A3_expert_range": 100.0,
+   "B_geometric": 99.8,
+   "D_either": 100.0,
+   "E_stakes_x_show": 99.9,
+   "G_ladder": 100.0,
+   "F_pca": 100.0,
+   "C_learned_tv": 100.0,
+   "H_learned_drama": 99.9,
+   "pQ": 99.7,
+   "pC": 23.8,
+   "pL": 100.0,
+   "pI": 100.0,
+   "rQ": 100.0,
+   "rC": 62.3,
+   "rL": 100.0,
+   "rI": 100.0
+  },
+  {
+   "id": "600626",
+   "match": "Man City v Chelsea",
+   "date": "2021-05-29",
+   "why": "UCL final",
+   "A_equal": 99.7,
+   "A2_equal_range": 100.0,
+   "A3_expert_range": 100.0,
+   "B_geometric": 100.0,
+   "D_either": 100.0,
+   "E_stakes_x_show": 100.0,
+   "G_ladder": 100.0,
+   "F_pca": 100.0,
+   "C_learned_tv": 100.0,
+   "H_learned_drama": 100.0,
+   "pQ": 99.8,
+   "pC": 53.0,
+   "pL": 100.0,
+   "pI": 100.0,
+   "rQ": 100.0,
+   "rC": 77.1,
+   "rL": 100.0,
+   "rI": 100.0
+  }
+ ]
+}
