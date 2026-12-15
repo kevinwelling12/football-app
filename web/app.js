@@ -13,7 +13,7 @@ const D = {}, SIM = {}, LIVE = {};
 let TRAITS = {}, AFF = null, PLAYERS = {}, PAFF = null;
 const SIMS = 10000;
 let route = { tab: 'today', lg: localGet('lg'), sub: (localGet('sub') || 'table').replace(/^odds$/, 'table'), club: null };
-const ui = { qlg: localGet('qlg') || '', pqlg: localGet('pqlg') || '', tableMode: 'live', tchance: {}, ratingsLg: 'eur', week: {}, more: {}, tday: null };
+const ui = { scope: localGet('scope') || 'mine', dEarlier: false, dLater: false, qlg: localGet('qlg') || '', pqlg: localGet('pqlg') || '', tableMode: 'live', tchance: {}, ratingsLg: 'eur', week: {}, more: {}, tday: null };
 // domestic leagues before the UEFA cups: a club belongs to its own league (Real Madrid is La Liga, Aston Villa the
 // Premier League); a cup only claims clubs from leagues the app doesn't show (Celtic, Benfica)
 const HOME_ORDER = [...ORDER.filter(k => !LEAGUES[k].cup), ...ORDER.filter(k => LEAGUES[k].cup)];
@@ -450,6 +450,108 @@ function viewToday() {
   const main = (pinned.length ? `<div class="lg-label"><span class="fav">★</span>Your clubs</div>${pinned.map(([k, m]) => matchRow(k, m, { showLeague: true })).join('')}` : '') + ALL.map(k => block(k, mainOf(k))).join('');
   out.push(`<div class="section"><h2>Matches</h2><span class="toggle">${tabs}</span></div><div class="card">${main || (extra.length ? '' : '<div class="empty small">None</div>')}${more}</div>`);
   return out.join('');
+}
+
+// ------------------------------------------------------------------ Season diary
+// Kevin picked it from the layout mockups (2026-12-15: "it needs a total redesign, down to the layout"). Home is one
+// running list: results above a Today line, fixtures below, grouped by date. No tab bar: a switch flips between
+// Mine (your teams, every competition) and Everything (every league shown on Today, yesterday to three match days on).
+const scopeOf = () => (ui.scope === 'all' ? 'all' : 'mine');
+function diaryItems(scope) {
+  const fav = favIds(), out = [];
+  for (const k of ALL) if (D[k]) for (const m of aheadOf(k)) {
+    if (m.st === 'canc') continue;
+    const L = D[k], mine = fav.has(L.teams[m.h].id) || fav.has(L.teams[m.a].id);
+    if (scope === 'mine' ? !mine : !(mine || (LEAGUES[k].ko ? cupShown(k, m) : !quiet(k)))) continue;
+    out.push({ k, m, mine, dk: dayKey(m.t) });
+  }
+  return out.sort((a, b) => a.m.t.localeCompare(b.m.t) || (b.mine - a.mine));
+}
+// a team's name in the diary: your national teams as USWNT / USMNT, the rest by their short name
+function dName(t) { const mine = favIds().has(t.id); return esc(mine && t.nat ? clubLabel(t, myClubs()) : t.s); }
+function diaryRow(x, first, withChance) {
+  const { k, m } = x, L = D[k], H = L.teams[m.h], A = L.teams[m.a], played = isPlayed(m), live = m.st === 'live';
+  const d = new Date(m.t);
+  const date = first ? `<span class="dn">${d.getDate()}</span><span class="dw">${d.toLocaleDateString([], { weekday: 'short' })}</span>` : '';
+  const mid = played || live ? `${m.hs}–${m.as}` : 'v';
+  const stage = LEAGUES[k].ko || m.stage ? stageName(m.stage) : '';
+  const comp = LEAGUES[k].name + (stage && !LEAGUES[k].friendly ? `, ${stage.toLowerCase()}` : '');
+  let when;
+  if (live) when = `<span class="live">${esc(liveLabel(m))}</span>, ${esc(comp)}`;
+  else if (played) when = `${esc(comp)}${m.so ? `, ${m.so[0]}–${m.so[1]} on pens` : m.st === 'aet' ? ', after extra time' : ''}`;
+  else if (m.st === 'ppd') when = `Postponed, ${esc(comp)}`;
+  else when = `${fmtTime(m.t)}, ${esc(comp)}`;
+  let chance = '';
+  if (withChance && !played && !live) {
+    const p = m.lh ? probsFor(L, m) : m.pk ? { H: m.pk.pH, D: m.pk.pD, A: m.pk.pA } : null;
+    if (p) chance = `<span class="dc">${dName(H)} ${pctTxt(p.H)}, draw ${pctTxt(p.D)}, ${dName(A)} ${pctTxt(p.A)}</span>`;
+  }
+  return `<button class="drow${x.mine ? ' mine' : ''}" data-match="${k}:${m.id}"><span class="dd">${date}</span>
+    <span class="db"><span class="dt">${crest(H)}${crest(A)}<span>${dName(H)} ${mid} ${dName(A)}</span></span><span class="ds">${when}</span>${chance}</span></button>`;
+}
+// rows grouped by day (the date shows on a day's first row), with the month named when it changes
+function diaryDays(list, withChance, monthFrom) {
+  let html = '', lastDk = null, lastMonth = monthFrom;
+  for (const x of list) {
+    const month = x.dk.slice(0, 7);
+    if (month !== lastMonth) { html += `<p class="dmonth">${new Date(x.dk + 'T12:00Z').toLocaleDateString([], { month: 'long', timeZone: 'UTC' })}</p>`; lastMonth = month; }
+    html += diaryRow(x, x.dk !== lastDk, withChance); lastDk = x.dk;
+  }
+  return html;
+}
+function viewDiary() {
+  const scope = scopeOf(), now = Date.now(), today = dayKey(now), items = diaryItems(scope);
+  const sw = `<div class="dtop"><span class="dscope" role="group" aria-label="Show">${[['mine', 'Mine'], ['all', 'Everything']].map(([s, n]) => `<button data-scope="${s}" class="${scope === s ? 'on' : ''}" aria-pressed="${scope === s}">${n}</button>`).join('')}</span></div>`;
+  let past = items.filter(x => isPlayed(x.m)), ahead = items.filter(x => !isPlayed(x.m) && (x.dk >= today || x.m.st === 'live'));
+  if (scope === 'mine') past = past.slice(ui.dEarlier ? -16 : -5);
+  else {
+    past = past.filter(x => x.dk >= shiftDay(today, -1));
+    const days = [...new Set(ahead.map(x => x.dk))].slice(0, ui.dLater ? 7 : 3); ahead = ahead.filter(x => days.includes(x.dk));
+  }
+  if (scope === 'mine') ahead = ahead.slice(0, ui.dLater ? 40 : 12);
+  const earlier = scope === 'mine' && !ui.dEarlier && items.filter(x => isPlayed(x.m)).length > 5 ? '<button class="dmore" data-dmore="earlier">Show earlier results</button>' : '';
+  const later = !ui.dLater ? `<button class="dmore" data-dmore="later">Show ${scope === 'mine' ? 'more fixtures' : 'more days'}</button>` : '';
+  const todayLine = `<div class="dtoday"><span>Today, ${esc(new Date(now).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }))}</span></div>`;
+  const firstMonth = past.length ? null : today.slice(0, 7);
+  return sw
+    + (past.length ? `<div class="dlist">${earlier}<p class="dlabel">${scope === 'mine' ? 'Recent results' : 'Results'}</p>${diaryDays(past, false, null)}</div>` : '')
+    + todayLine
+    + (ahead.length ? `<div class="dlist">${diaryDays(ahead, scope === 'mine', firstMonth ?? today.slice(0, 7))}${later}</div>` : '<div class="empty">Nothing on the way yet.</div>');
+}
+// the menu that replaces the tab bar: everything the old tabs held
+function menuSheet() {
+  sheetCtx = { type: 'menu' };
+  const row = (href, n, sub) => `<a class="menu-row" href="${href}"><b>${n}</b><span>${sub}</span></a>`;
+  openSheet(`<div class="menu"><h2 class="sheet-title">Go to</h2>
+    ${row(`#/league/${route.lg}/${route.sub}`, 'Leagues', 'Tables, fixtures, scenarios and brackets')}
+    ${row('#/clubs', 'Clubs', 'A page for each of your teams')}
+    ${row('#/explore', 'Explore', 'Ratings, Affinity and players')}
+    <button class="menu-row" data-menu="settings"><b>Settings</b><span>Your clubs, sync and data</span></button></div>`);
+}
+// match page: where the table leaves your club, in a sentence
+function meaningOf(t) {
+  const h = clubTeam(t.id); if (!h) return '';
+  const [k, i] = h, L = D[k], rules = LEAGUES[k]; if (rules.intl) return '';
+  const st = standings(L, matchesOf(k), rules), r = st.rows[i]; if (!r) return '';
+  const g = st.groups.find(x => x.idx.includes(i)) || st.groups[0], rows = g.idx.map(j => st.rows[j]).sort((a, b) => a.pos - b.pos);
+  const at = rows.findIndex(x => x.i === i), up = rows[at - 1], dn = rows[at + 1];
+  const pts = n => `${n} point${n === 1 ? '' : 's'}`;
+  const rel = (o, side) => (o.pts === r.pts ? `level with ${esc(L.teams[o.i].s)}` : `${pts(Math.abs(o.pts - r.pts))} ${side} ${esc(L.teams[o.i].s)}`);
+  const bits = [up && rel(up, 'behind'), dn && rel(dn, 'ahead of')].filter(Boolean);
+  const hl = headline(k, i);
+  return `<div class="block mmean"><h4>What it means</h4><p>${dName(t)} are ${ord(r.pos)} in the ${esc(rules.name)} on ${pts(r.pts)}${bits.length ? `, ${bits.join(' and ')}` : ''}.${hl ? ` Chance of ${esc(hl.label.toLowerCase())}: ${pctTxt(hl.p)}.` : ''}</p></div>`;
+}
+// match page: the match before and after this one for your team
+function aroundOf(t, k0, m0) {
+  const all = [];
+  for (const k of ALL) {
+    const j = D[k]?.teams.findIndex(x => x.id === t.id); if (j == null || j < 0) continue;
+    for (const m of aheadOf(k)) if ((m.h === j || m.a === j) && m.st !== 'canc') all.push({ k, m, mine: true, dk: dayKey(m.t) });
+  }
+  all.sort((a, b) => a.m.t.localeCompare(b.m.t));
+  const at = all.findIndex(x => x.k === k0 && x.m.id === m0.id); if (at < 0) return '';
+  const near = [all[at - 1], all[at + 1]].filter(Boolean);
+  return near.length ? `<div class="block"><h4>Around it in ${dName(t)}'s season</h4><div class="dlist">${near.map(x => diaryRow(x, true, false)).join('')}</div></div>` : '';
 }
 
 // a cup tie shown in full: one of your clubs plays, or a semi-final or final
@@ -1215,9 +1317,14 @@ function matchSheet(k, id) {
   let mid = played || live ? `${m.hs}–${m.as}<small>${live ? esc(liveLabel(m)) : m.st === 'pen' ? `Pens ${m.so?.join('–') || ''}` : 'Full time'}</small>` : `${fmtTime(m.t)}<small>${dayLabel(dayKey(m.t))}</small>`;
   // one of your teams playing: the head in its kit colours (a black kit's bar takes its edge colour)
   const fav = favIds(), mine = fav.has(H.id) ? H : fav.has(A.id) ? A : null, kit = mine && KIT[mine.n], kd = dark();
-  const top = `<div class="head"><div class="small muted">${LEAGUES[k].name}${m.stage ? ' · ' + esc(m.stage.replace(/-+/g, ' ')) : ''} · ${when}${m.tv ? ' · ' + esc(m.tv) : ''}</div></div>
-    <div class="vs"><button class="side" data-club="${k}:${m.h}">${crest(H, 'lg', kd)}${esc(H.s)}</button><div class="mid">${mid}</div><button class="side" data-club="${k}:${m.a}">${crest(A, 'lg', kd)}${esc(A.s)}</button></div>`;
-  let html = kit ? `<div class="sheet-kit" style="--kit:${kit[0]};--ink:${kit[1]};--edge:${kit[2] || kit[0]}">${top}</div>` : top;
+  // Season diary (2026-12-15): the match as a page head: crests, the fixture as a headline, when and where in a sentence
+  const longWhen = new Date(m.t).toLocaleString([], { weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const stg = m.stage ? `, ${stageName(m.stage).toLowerCase()}` : '';
+  const state = live ? `<span class="live">${esc(liveLabel(m))}</span>. ` : played ? `${m.st === 'pen' ? `Won on pens ${m.so?.join('–') || ''}` : m.st === 'aet' ? 'After extra time' : 'Full time'}. ` : '';
+  const html0 = `<div class="mhead"><div class="mcrests"><button class="side" data-club="${k}:${m.h}" aria-label="${esc(H.n)}">${crest(H, 'xl')}</button><span class="muted">v</span><button class="side" data-club="${k}:${m.a}" aria-label="${esc(A.n)}">${crest(A, 'xl')}</button></div>
+    <h2 class="sheet-title">${dName(H)} ${played || live ? `${m.hs}–${m.as}` : 'v'} ${dName(A)}</h2>
+    <p class="mwhen">${state}${esc(longWhen)}. ${esc(LEAGUES[k].name)}${esc(stg)}.${m.tv ? ` On ${esc(m.tv)}.` : ''}</p></div>`;
+  let html = html0;
   // rooting guide (neutral matches only)
   const pf = pullFor(k, m);
   if (pf) html += pf.none ? `<p class="note" style="margin:0 18px 10px;text-align:center">No strong pull: Affinity ${Math.round(pf.ah)} v ${Math.round(pf.aa)}</p>`
@@ -1244,6 +1351,7 @@ function matchSheet(k, id) {
     } else if (thrRow) html += `<div class="kv" style="margin-top:12px"><div class="hd">&nbsp;</div><div class="hd">${esc(H.a)}</div><div class="hd"></div><div class="hd">${esc(A.a)}</div>${thrRow}</div>${thrNote}`;
     html += '</div>';
   }
+  if (mine) html += meaningOf(mine) + aroundOf(mine, k, m);
   // what's at stake
   const fi = fixInfo(k, m.id);
   if (fi?.swings?.length) {
@@ -1544,7 +1652,8 @@ function chrome() {
     const fav = favIds(); route.lg = ORDER.find(k => (D[k]?.teams || []).some(t => fav.has(t.id))) || 'epl';
     route.lgAuto = !Object.keys(D).length; // decided again once the data is in
   }
-  const titles = { today: 'Today', clubs: 'Clubs', explore: 'Explore' };
+  const titles = { today: 'Your season', clubs: 'Clubs', explore: 'Explore' };
+  $('#home-link').hidden = route.tab === 'today';
   const cupsPage = route.tab === 'league' && (route.lg === 'cups' || route.lg === 'intl');
   $('#title').textContent = cupsPage ? (route.lg === 'intl' ? 'Internationals' : 'Cups') : route.tab === 'league' ? LEAGUES[route.lg].name : titles[route.tab];
   document.documentElement.style.setProperty('--accent', route.tab === 'league' && !cupsPage ? LEAGUES[route.lg].color : 'var(--fg)');
@@ -1583,7 +1692,7 @@ function render() {
     chrome();
     if (!Object.keys(D).length) { $('#view').innerHTML = '<div class="spinner">Loading…</div>'; return; }
     for (const k of ORDER) if (D[k] && (route.tab !== 'league' || k === route.lg)) runSim(k);
-    const v = route.tab === 'league' ? viewLeague() : route.tab === 'clubs' ? viewClubs() : route.tab === 'explore' ? viewExplore() : viewToday();
+    const v = route.tab === 'league' ? viewLeague() : route.tab === 'clubs' ? viewClubs() : route.tab === 'explore' ? viewExplore() : viewDiary();
     morph($('#view'), v);
     if (sheetCtx?.type === 'club' && !$('#sheet').hidden) clubSheet(sheetCtx.k, sheetCtx.i, true);
     if (sheetCtx?.type === 'settings' && !$('#sheet').hidden) settingsSheet(true);
@@ -1592,8 +1701,11 @@ function render() {
 
 // ------------------------------------------------------------------ events
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-csub],[data-jump],[data-tday],[data-more],[data-plg],[data-pquiz],[data-player],[data-ctab],[data-plist],[data-quiz],[data-match],[data-club],[data-tmode],[data-tchance],[data-week],[data-rlg],[data-star],[data-act]');
+  const t = e.target.closest('[data-csub],[data-jump],[data-tday],[data-more],[data-plg],[data-pquiz],[data-player],[data-ctab],[data-plist],[data-quiz],[data-match],[data-club],[data-tmode],[data-tchance],[data-week],[data-rlg],[data-star],[data-act],[data-scope],[data-dmore],[data-menu]');
   if (!t) return;
+  if (t.dataset.scope) { ui.scope = t.dataset.scope; ui.dLater = false; ui.dEarlier = false; localSet('scope', ui.scope); render(); return; }
+  if (t.dataset.dmore) { ui[t.dataset.dmore === 'earlier' ? 'dEarlier' : 'dLater'] = true; render(); return; }
+  if (t.dataset.menu === 'settings') { settingsSheet(); return; }
   if (t.dataset.quiz) {
     const q = t.dataset.quiz;
     if (q === 'done') { closeSheet(); render(); return; }
@@ -1667,6 +1779,7 @@ document.addEventListener('click', e => {
 });
 $('#scrim').addEventListener('click', closeSheet);
 $('#settings-btn').addEventListener('click', () => settingsSheet());
+$('#menu-btn').addEventListener('click', menuSheet);
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { closeSheet(); return; }
   const sheet = $('#sheet');
