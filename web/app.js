@@ -48,7 +48,7 @@ function patch(a, b) {
 }
 
 // ------------------------------------------------------------------ formatting
-const dark = () => matchMedia('(prefers-color-scheme: dark)').matches;
+const dark = () => true; // the Half-time board is dark green in light and dark mode alike, so always the dark-background crest
 function crest(t, cls = '', dk = dark()) { // dk: the dark-background crest (always on a kit slab)
   if (!t) return `<span class="crest ${cls}"></span>`;
   // local copies (scripts/logos.py clears ESPN's white squares); ESPN's resizer if a new club isn't saved yet
@@ -530,7 +530,7 @@ function clubCard(k, i, mine = []) {
   // a slab in the team's kit colours (Today, a match coming): name and next match left, the number in doubt right
   if (kit && nm) return `<a class="club-card slab" href="#/clubs/${slugOf(t)}" style="--kit:${kit[0]};--ink:${kit[1]};--edge:${kit[2] || kit[0]}">
     <div><div class="sl-name">${crest(t, 'md', true)}<b>${name}</b></div><div class="sl-next">${nx}</div><div class="sl-last">${st ? `${ord(st.pos)} ${rules.tag}, ${st.pts} pts. ` : ''}${lx ? `${{ W: 'Won', D: 'Drew', L: 'Lost' }[r]} ${lx}` : ''}</div></div>
-    ${num ? `<div class="sl-num${num[2]}">${num[0]}<small>${esc(num[1])}</small></div>` : '<div></div>'}</a>`;
+    ${num ? `<div class="sl-num${num[2]}"><span class="tiles" aria-label="${esc(num[0])}">${[...num[0]].map(c => `<i aria-hidden="true">${esc(c)}</i>`).join('')}</span><small>${esc(num[1])}</small></div>` : '<div></div>'}</a>`;
   return `<a class="club-card" href="#/clubs/${slugOf(t)}">${crest(t, 'lg')}<div><div class="cc-top"><b>${name}</b> ${rules.intl ? '' : `<span class="faint small">${LEAGUES[k].tag}</span> `}<span class="meta">${where}</span></div><div class="meta">${nx}</div>${lx ? `<div class="meta faint"><span class="res ${r}">${r}</span> ${lx}</div>` : ''}</div>
     ${num ? `<div><div class="big-num${num[2]}">${num[0]}</div><div class="tiny muted" style="text-align:right">${esc(num[1])}</div></div>` : '<div></div>'}</a>`;
 }
@@ -853,7 +853,7 @@ function viewTable(k) {
         if (move) extra += `<span class="move ${move > 0 ? 'up' : 'down'}">${move > 0 ? '▲' : '▼'}${Math.abs(move)}</span>`;
         if (m) extra += `<span class="live-pill">${m.h === r.i ? m.hs : m.as}–${m.h === r.i ? m.as : m.hs} ${esc(liveLabel(m, ''))}</span>`;
       }
-      const name = `<td class="club"><div class="cl">${crest(t, '', kit ? true : dark())}<span>${esc(t.s)}</span>${fav.has(t.id) && !kit ? '<span class="faint">★</span>' : ''}${live ? '' : tagHtml(clinchTag(rules, R, r.i))}${extra}</div></td>`;
+      const name = `<td class="club"><div class="cl">${crest(t, '', kit ? false : dark())}<span>${esc(t.s)}</span>${fav.has(t.id) && !kit ? '<span class="faint">★</span>' : ''}${live ? '' : tagHtml(clinchTag(rules, R, r.i))}${extra}</div></td>`;
       const rid = fav.has(t.id) ? ` id="row-${k}-${t.id}"` : '';
       if (proj) return `<tr class="${cls}"${kst}${rid} data-club="${k}:${r.i}"><td class="pos">${pos}</td>${name}<td class="pts">${Math.round(T.pts)}</td><td class="wide muted">${T.ptsRange[0]}–${T.ptsRange[1]}</td><td class="muted">${T.avgPos.toFixed(1)}</td></tr>${zl(pos)}`;
       return `<tr class="${cls}"${kst}${rid} data-club="${k}:${r.i}"><td class="pos">${pos}</td>${name}<td class="wide">${r.p}</td><td class="wide">${r.w}</td><td class="wide">${r.d}</td><td class="wide">${r.l}</td><td class="wide">${r.gf}</td><td class="wide">${r.ga}</td><td class="gd">${r.gd > 0 ? '+' : ''}${r.gd}</td><td class="pts">${r.pts}</td>${ch ? chanceCell(k, r.i, ch) : ''}</tr>${zl(pos)}`;
@@ -1126,7 +1126,7 @@ function viewExplore() {
 // Elo points and in places on this list (rating 30 days ago, e30, from the sync; a club with no rating then counts at
 // today's). mixed: several leagues on one scale (a League column instead of Goals ±).
 // a table row of one of your teams in its kit colours: [class, style attribute]
-const kitRow = t => { const kit = favIds().has(t.id) && KIT[t.n]; return kit ? [' kit', ` style="--kit:${kit[0]};--ink:${kit[1]}"`, true] : ['', '', dark()]; };
+const kitRow = t => { const kit = favIds().has(t.id) && KIT[t.n]; return kit ? [' kit', ` style="--kit:${kit[0]};--ink:${kit[1]}"`, false] : ['', '', dark()]; }; // false: the light crest on the yellow row
 function eloTable(rows, mixed, max = rows.length) {
   const fav = favIds();
   // expected goal difference a match against an average side in the club's league (from the attack/defence fit)

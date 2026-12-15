@@ -1,25 +1,22 @@
-/* Kit room (2026-12-01, Kevin: "something entirely fresh and clean"): the app has no colour of its own. Your teams'
-   kit colours (leagues.js KIT) are the only strong colour, as full-width slabs on Today; everything else is graphite and
-   off-white, with semantic colours (live, good, bad) kept small. Type: Archivo, one variable family (OFL, web/fonts),
-   with width doing the work: expanded for names and titles, condensed for numbers, normal for text. */
-@font-face { font-family: 'Archivo'; font-style: normal; font-weight: 400 900; font-stretch: 62% 125%; font-display: swap; src: url(fonts/Archivo.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* Half-time board (2026-12-15, Kevin picked it from four directions): the app is a painted stadium half-time board.
+   Deep board green with a darker frame, cream number tiles for scores, signal yellow for what is yours (your teams'
+   letter discs, your row in a table, the selected tab). The same board in light and dark mode, like the real thing.
+   Type: Big Shoulders Display (OFL, web/fonts) for names, titles and numbers, Instrument Sans (OFL) for text. */
+@font-face { font-family: 'Big Shoulders Display'; font-style: normal; font-weight: 600 900; font-display: swap; src: url(fonts/BigShoulders.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Big Shoulders Display'; font-style: normal; font-weight: 600 900; font-display: swap; src: url(fonts/BigShoulders-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Instrument Sans'; font-style: normal; font-weight: 400 700; font-stretch: 75% 100%; font-display: swap; src: url(fonts/InstrumentSans.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 /* Latin Extended: accented names such as Modrić, Łukasz, Şahin; downloaded only when a page has one */
-@font-face { font-family: 'Archivo'; font-style: normal; font-weight: 400 900; font-stretch: 62% 125%; font-display: swap; src: url(fonts/Archivo-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Instrument Sans'; font-style: normal; font-weight: 400 700; font-stretch: 75% 100%; font-display: swap; src: url(fonts/InstrumentSans-ext.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 :root {
-  color-scheme: dark light;
-  --bg: #1C1E22; --card: #25282D; --card2: #30343A; --line: #2E3136; --line2: #3C4047;
-  --fg: #F4F4F2; --muted: #A4A8AE; --faint: #80858D;
-  --good: #6FCF97; --ok: #7DB4E6; --warn: #F2B84B; --bad: #F26B5B; --gold: #E8C15A; --live: #FF6B5B;
-  --accent: var(--fg); --radius: 10px;
-  --font: "Archivo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color-scheme: dark;
+  --bg: #1E3B2F; --card: #17322A; --card2: #24473A; --line: #2E5444; --line2: #3E6655; --frame: #142A21;
+  --fg: #F2F0E8; --muted: #A9BDB2; --faint: #93AC9F;
+  --tile: #ECE8DC; --tile-ink: #1C1B18; --paint: #E8B931;
+  --good: #8FE0A8; --ok: #8EC5F0; --warn: #E8B931; --bad: #FF9480; --gold: #E8B931; --live: #FF9480;
+  --accent: var(--paint); --radius: 3px;
+  --font: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --display: "Big Shoulders Display", "Instrument Sans", -apple-system, sans-serif;
   --safe-b: env(safe-area-inset-bottom, 0px);
-}
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    --bg: #F2F3F5; --card: #FFFFFF; --card2: #E6E8EC; --line: #E1E3E7; --line2: #CDD0D6;
-    --fg: #1C1E22; --muted: #555B64; --faint: #6B717A;
-    --good: #0F7A4A; --ok: #1F5F9E; --warn: #9A6400; --bad: #C8321F; --gold: #8A6A00; --live: #C8321F;
-  }
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; overscroll-behavior-y: none; }
@@ -276,7 +273,7 @@ details.groups[open] > summary::after { content: ' ▴'; }
 
 
 
-/* ================================================================ Kit room layer */
+/* ================================================================ Kit room layer (2026-12-01; the Half-time board layer at the end of this file paints over it) */
 /* titles: expanded and heavy, sentence case */
 h1 { font-size: 30px; font-weight: 800; font-stretch: 125%; letter-spacing: -.02em; line-height: 1.05; }
 .section h2 { text-transform: none; letter-spacing: 0; font-size: 14px; }
@@ -394,3 +391,85 @@ tr.kit .muted, tr.kit .faint, tr.kit td.d30 span, tr.kit .move { color: color-mi
 .field.act.danger { color: var(--bad); }
 .field.act:active { background: var(--card2); }
 .field > span:last-child:not(:first-child) { text-align: right; }
+
+/* ================================================================ Half-time board layer (2026-12-15) */
+/* the frame: a darker band under the header and above the tab bar, cream rules where the board is split */
+.top { background: color-mix(in srgb, var(--bg) 94%, transparent); border-bottom: 6px solid var(--frame); }
+h1 { font-family: var(--display); font-size: 40px; font-weight: 800; font-stretch: normal; letter-spacing: .01em; line-height: .9; }
+.section h2 { font-family: var(--display); font-size: 25px; font-weight: 800; line-height: 1; color: var(--paint); }
+.section { margin: 22px 0 10px; }
+.lg-label { font-family: var(--display); font-size: 18px; font-weight: 700; color: var(--muted); }
+.block > h4 { font-family: var(--display); font-size: 20px; font-weight: 800; color: var(--paint); }
+.card, .bx { border-radius: var(--radius); }
+/* names and numbers in the board's letters */
+.tm span, td.club span, .vs .side, .kv-team, .club-card b { font-family: var(--display); font-weight: 700; letter-spacing: .01em; }
+.tm span { font-size: 19px; line-height: 1.05; }
+.tm.win span { font-weight: 800; }
+td.club span { font-size: 19px; }
+.vs .side { font-size: 19px; }
+.big-num, .stat b, td.pts, .vs .mid, .nextm .nm-num, td.pct { font-family: var(--display); font-stretch: normal; }
+td.pts { font-size: 19px; font-weight: 800; }
+td.pct { font-size: 19px; font-weight: 800; } td.pct.lo { font-family: var(--font); font-size: 14px; font-weight: 500; }
+.vs .mid { font-size: 52px; font-weight: 800; }
+.stat b { font-size: 32px; font-weight: 800; } .big-num { font-size: 28px; font-weight: 800; }
+.sheet-title { font-family: var(--display); font-size: 36px; font-stretch: normal; letter-spacing: .01em; }
+/* scores: hung number tiles, one per side */
+.mside { gap: 3px; }
+.score { display: inline-grid; grid-auto-flow: column; place-items: center; min-width: 28px; height: 30px; padding: 0 6px; border-radius: 2px; background: var(--tile); color: var(--tile-ink); font-family: var(--display); font-size: 23px; font-weight: 800; line-height: 1; box-shadow: inset 0 -2px 0 rgb(0 0 0 / .2); }
+.score .so { color: #5C584D; font-family: var(--font); }
+.tiles { display: flex; gap: 3px; justify-content: flex-end; }
+.tiles i { display: inline-grid; place-items: center; min-width: 26px; height: 38px; padding: 0 4px; border-radius: 2px; background: var(--paint); color: var(--tile-ink); font: normal 800 28px/1 var(--display); box-shadow: inset 0 -3px 0 rgb(0 0 0 / .2); position: relative; }
+.tiles i::before { content: ""; position: absolute; top: 3px; left: 50%; width: 3px; height: 3px; margin-left: -1.5px; border-radius: 50%; background: rgb(0 0 0 / .3); }
+/* chances: home cream, draw grey, away yellow */
+.pbar .h, .tri .h { background: var(--tile); } .pbar .d, .tri .d { background: var(--faint); opacity: .7; } .pbar .a, .tri .a { background: var(--paint); opacity: 1; }
+.mine-tag, .tm .fav { color: var(--paint); }
+/* navigation as painted slats */
+.chip, .cchip, .jump button { border-radius: 2px; background: var(--frame); color: var(--fg); }
+.chip { font-family: var(--display); font-size: 18px; font-weight: 700; letter-spacing: .01em; }
+.chip.on, .cchip.on { background: var(--paint); color: var(--tile-ink); }
+.seg a { font-family: var(--display); font-size: 19px; font-weight: 700; letter-spacing: .01em; color: var(--muted); }
+.seg a.on { color: var(--paint); border-color: var(--paint); border-bottom-width: 3px; }
+.csub, .toggle { background: var(--frame); border-radius: 3px; }
+.csub button, .toggle button { border-radius: 2px; font-weight: 600; }
+.csub button.on, .toggle button.on { background: var(--paint); color: var(--tile-ink); }
+.tabbar { background: var(--frame); border-top: 4px solid var(--tile); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.tabbar a { font-family: var(--display); font-size: 21px; font-weight: 800; letter-spacing: .01em; color: var(--fg); }
+.tabbar a.on { color: var(--paint); }
+.tabbar a.on span { box-shadow: none; padding-bottom: 0; }
+/* tables: a cream rule under the headings, the zone cut dashed in cream, your row painted yellow */
+th { font-size: 12.5px; font-weight: 500; color: var(--muted); border-bottom: 2px solid var(--tile); }
+tr.cut td { border-top: 2px dashed var(--tile); }
+tr.zl span { color: var(--muted); } tr.zl span::before { border-top: 2px dashed var(--tile); }
+tr.me td.club span { color: var(--paint); }
+[style*="--kit"] { --kit: var(--paint) !important; --ink: var(--tile-ink) !important; --edge: var(--paint) !important; }
+tr.kit td.club span, tr.kit td.pts, tr.kit td.pct { color: var(--tile-ink); }
+.ctag, .live-pill, .pill, .zc { border-radius: 2px; }
+/* Today: your teams lettered A to F, like the half-time board's key to the other grounds */
+.slabs { counter-reset: key; }
+.club-card.slab { grid-template-columns: 34px minmax(0, 1fr) auto; gap: 14px; padding: 14px 16px; background: none; color: var(--fg); box-shadow: none; border-bottom: 1px solid var(--line); border-radius: 0 !important; }
+.club-card.slab:last-child { border-bottom: 0; }
+.club-card.slab::before { counter-increment: key; content: counter(key, upper-alpha); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--paint); color: var(--tile-ink); font: 800 20px/1 var(--display); }
+.slab .sl-name { font-family: var(--display); font-size: 29px; font-weight: 800; font-stretch: normal; letter-spacing: .01em; line-height: 1; }
+.slab .sl-next { font-weight: 500; margin-top: 6px; }
+.slab .sl-last { color: var(--muted); opacity: 1; }
+.slab .faint { color: var(--muted); opacity: 1; }
+.slab .live { color: var(--live); }
+.slab .sl-num { display: grid; justify-items: end; gap: 6px; font-size: inherit; line-height: 1; }
+.slab .sl-num small { margin: 0; font-family: var(--font); font-size: 12.5px; color: var(--muted); opacity: 1; }
+@media (max-width: 420px) { .club-card.slab { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; padding: 12px 12px; } .club-card.slab::before { width: 28px; height: 28px; font-size: 17px; } .slab .sl-name { font-size: 25px; } .slab .sl-name .crest { width: 26px; height: 26px; } .tiles i { min-width: 22px; height: 32px; font-size: 24px; } }
+/* your team's page and match sheet: the board's dark frame with a yellow edge */
+.hero, .sheet-kit { background: var(--frame); color: var(--fg); box-shadow: inset 0 -4px 0 var(--paint); }
+.hero h2 { font-family: var(--display); font-size: clamp(30px, 9vw, 42px); font-weight: 800; font-stretch: normal; letter-spacing: .01em; line-height: .95; }
+.hero .small, .sheet-kit .muted { color: var(--muted); opacity: 1; }
+.hero .star.on { color: var(--paint); }
+.hero .csub { background: rgb(0 0 0 / .3); }
+.hero .csub button { color: var(--fg); }
+.nextm .nm-opp { font-family: var(--display); font-size: 27px; font-stretch: normal; letter-spacing: .01em; }
+.nextm .nm-num { font-size: 50px; color: var(--paint); }
+.strip .W, .key .W { background: var(--tile); }
+/* sheets and buttons */
+.sheet { border-radius: 6px 6px 0 0; border-top: 4px solid var(--tile); }
+.btn { border-radius: 3px; }
+.btn.primary { background: var(--paint); color: var(--tile-ink); }
+.field input[type=number] { border-radius: 2px; }
+:focus-visible { outline-color: var(--paint); }
