@@ -32,6 +32,35 @@ export const LEAGUES = {
   ger2: { espn: 'ger.2', euro: true },
   // League One and Two: the clubs English cup draws bring in (3. Liga isn't on ESPN; its clubs are rated from cup matches)
   eng3: { espn: 'eng.3', euro: true }, eng4: { espn: 'eng.4', euro: true },
+  // Since 2026-12-15 (Kevin: feed the ratings every European result ESPN has, show nothing new): the other top flights
+  // whose clubs meet ours in UEFA matches, the second tiers promoted clubs come from, the domestic and super cups and
+  // UEFA qualifying. `cal` = the season is the calendar year (Norway, Sweden). Women's competitions stay out (no women's
+  // club pool in Europe).
+  aut:  { espn: 'aut.1', euro: true }, gre: { espn: 'gre.1', euro: true }, den: { espn: 'den.1', euro: true },
+  sui:  { espn: 'sui.1', euro: true }, // ESPN's Swiss results stop in September 2025; the seasons before still count
+  rus:  { espn: 'rus.1', euro: true }, nor: { espn: 'nor.1', euro: true, cal: true }, swe: { espn: 'swe.1', euro: true, cal: true },
+  esp2: { espn: 'esp.2', euro: true }, ita2: { espn: 'ita.2', euro: true }, fra2: { espn: 'fra.2', euro: true },
+  ned2: { espn: 'ned.2', euro: true }, sco2: { espn: 'sco.2', euro: true }, eng5: { espn: 'eng.5', euro: true },
+  cdr:  { espn: 'esp.copa_del_rey', euro: true, cup: true, ko: true, base: 'esp' },
+  cit:  { espn: 'ita.coppa_italia', euro: true, cup: true, ko: true, base: 'ita' },
+  cdf:  { espn: 'fra.coupe_de_france', euro: true, cup: true, ko: true, base: 'fra' },
+  knvb: { espn: 'ned.cup', euro: true, cup: true, ko: true, base: 'ned' },
+  tdp:  { espn: 'por.taca.portugal', euro: true, cup: true, ko: true, base: 'por' },
+  scup: { espn: 'sco.tennents', euro: true, cup: true, ko: true, base: 'sco' },
+  slc:  { espn: 'sco.cis', euro: true, cup: true, ko: true, base: 'sco' },
+  // EFL Trophy: League One and Two clubs (often rested sides) and Premier League under-21s, so half an Elo step
+  eflt: { espn: 'eng.trophy', euro: true, cup: true, ko: true, base: 'eng3', kw: 0.5 },
+  sesp: { espn: 'esp.super_cup', euro: true, cup: true, ko: true, base: 'esp' },
+  sita: { espn: 'ita.super_cup', euro: true, cup: true, ko: true, base: 'ita' },
+  sger: { espn: 'ger.super_cup', euro: true, cup: true, ko: true, base: 'bl' },
+  seng: { espn: 'eng.charity', euro: true, cup: true, ko: true, base: 'epl' },
+  sfra: { espn: 'fra.super_cup', euro: true, cup: true, ko: true, base: 'fra' },
+  sned: { espn: 'ned.supercup', euro: true, cup: true, ko: true, base: 'ned' },
+  // UEFA qualifying and the Super Cup count like the UEFA cups (×1.25): they link the smaller leagues to the pool
+  suefa: { espn: 'uefa.super_cup', euro: true, uefa: true, ko: true, kw: 1.25, base: 'ucl' },
+  uclq:  { espn: 'uefa.champions_qual', euro: true, uefa: true, ko: true, kw: 1.25, base: 'ucl' },
+  uelq:  { espn: 'uefa.europa_qual', euro: true, uefa: true, ko: true, kw: 1.25, base: 'uel' },
+  ueclq: { espn: 'uefa.europa.conf_qual', euro: true, uefa: true, ko: true, kw: 1.25, base: 'uecl' },
   // National teams (since 2026-11-19): intl = men, wintl = women. Fetched a calendar year per request; the season is
   // the calendar year (history/<k>/<year>.json) and each match keeps ESPN's edition (m.ed: 2026 = the 2026-27 Nations
   // League). track = shown in the app; the rest only feed the national-team ratings. kw scales the Elo step (friendlies
@@ -65,5 +94,5 @@ export const FIRST_SEASON = 2016;
 // from the date: US leagues and national teams by calendar year; Europe and Liga MX by the year the season starts (July on)
 export const currentSeason = (k, now = new Date()) => {
   const y = now.getUTCFullYear();
-  return LEAGUES[k].intl || !(LEAGUES[k].euro || LEAGUES[k].split) ? y : now.getUTCMonth() >= 6 ? y : y - 1;
+  return LEAGUES[k].intl || LEAGUES[k].cal || !(LEAGUES[k].euro || LEAGUES[k].split) ? y : now.getUTCMonth() >= 6 ? y : y - 1;
 };

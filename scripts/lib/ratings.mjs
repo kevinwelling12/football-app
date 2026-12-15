@@ -10,7 +10,14 @@ const ENG3 = 1380, ENG4 = 1260, NONLEAGUE = 1150, GER3 = 1250, USOC = 1300; // c
 const ELO_START = { epl: 1650, esp: 1630, ger: 1610, bl: 1610, ita: 1610, fra: 1570, por: 1530, ned: 1520,
   bel: 1480, tur: 1480, sco: 1440, eng2: 1470, ger2: 1450, ucl: 1450, uel: 1400, uecl: 1350, lcup: 1450, ccc: 1350,
   // a club whose first match is a domestic cup tie is from below the leagues we load (3. Liga, non-league, amateurs)
-  eng3: ENG3, eng4: ENG4, flc: ENG4, fac: NONLEAGUE, dfb: GER3, usoc: USOC };
+  eng3: ENG3, eng4: ENG4, flc: ENG4, fac: NONLEAGUE, dfb: GER3, usoc: USOC,
+  // added 2026-12-15 (rough levels; ten seasons of UEFA matches settle them): other top flights, second tiers, and a
+  // club first seen in a domestic cup comes from below the leagues we load; in UEFA qualifying, from a small league
+  aut: 1440, gre: 1440, sui: 1440, den: 1420, rus: 1450, nor: 1400, swe: 1390,
+  esp2: 1450, ita2: 1430, fra2: 1400, ned2: 1320, sco2: 1260, eng5: NONLEAGUE,
+  cdr: NONLEAGUE, cit: 1400, cdf: 1100, knvb: NONLEAGUE, tdp: 1100, scup: 1050, slc: 1150, eflt: ENG4,
+  sesp: 1600, sita: 1580, sger: 1580, seng: 1620, sfra: 1550, sned: 1500, suefa: 1650,
+  uclq: 1300, uelq: 1300, ueclq: 1250 };
 
 // Incremental, so a walk-forward test can read ratings as of any day: elo.add(m) in time order, elo.R = ratings now.
 export class Elo {

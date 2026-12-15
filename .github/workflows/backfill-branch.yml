@@ -1,0 +1,31 @@
+name: Backfill (elo-more-europe branch only)
+# Temporary: downloads the history of the rating-only competitions added on this branch (ESPN can't be reached from
+# the coding sandbox). Runs on pushes to this branch whose message has [backfill]. Delete before merging to main.
+on:
+  push:
+    branches: [elo-more-europe]
+permissions:
+  contents: write
+jobs:
+  backfill:
+    if: contains(github.event.head_commit.message, '[backfill]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: elo-more-europe
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/backfill.mjs --only aut,gre,den,sui,rus,nor,swe,esp2,ita2,fra2,ned2,sco2,eng5,cdr,cit,cdf,knvb,tdp,scup,slc,eflt,sesp,sita,sger,seng,sfra,sned,suefa,uclq,uelq,ueclq | tee backfill.log
+      - if: always()
+        run: '[ -f backfill.log ] && cat backfill.log >> "$GITHUB_STEP_SUMMARY" || true'
+      - name: Commit
+        run: |
+          git add history
+          git diff --cached --quiet && { echo "No changes"; exit 0; }
+          git config user.name "espn-sync[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Backfill rating-only European competitions"
+          git push origin HEAD:elo-more-europe
