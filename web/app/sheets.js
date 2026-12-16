@@ -145,16 +145,6 @@ function clubLabel(t, mine) {
   if (mine.filter(c => c.t.s === t.s).length < 2) return t.s;
   return t.n.replace(/\s+FC$/, '').split(' ').slice(1).join(' ') || t.s;
 }
-// A club's last result in any competition: [k, m, index]
-function lastMatch(id) {
-  let best = null;
-  for (const k of ALL) {
-    const i = D[k]?.teams.findIndex(t => t.id === id); if (i == null || i < 0) continue;
-    const m = matchesOf(k).filter(m => (m.h === i || m.a === i) && isPlayed(m)).at(-1);
-    if (m && (!best || m.t > best.m.t)) best = { k, i, m };
-  }
-  return best;
-}
 
 // A club's schedule across every competition (league, UEFA cup, domestic cups): the next five and the last five,
 // tagged with the competition when it isn't the club's league (home).
@@ -288,4 +278,4 @@ function settingsSheet(keep = false) {
   openSheet(html, { keep });
 }
 
-export { closeSheet, clubBody, clubLabel, clubSheet, lastMatch, matchSheet, menuSheet, miniTable, myClubs, openSheet, quizSheet, settingsSheet, sheetCtx, slugOf, stakesBlock };
+export { closeSheet, clubBody, clubLabel, clubSheet, matchSheet, menuSheet, miniTable, myClubs, openSheet, quizSheet, settingsSheet, sheetCtx, slugOf, stakesBlock };

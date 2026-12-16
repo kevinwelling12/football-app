@@ -1,12 +1,11 @@
 // League views: tables, matches, brackets, scenarios, match importance, knockouts, the neutral rating (moved from app.js).
 import { LEAGUES, CUPS, INTL, ALL } from '../leagues.js';
 import { isPlayed, decidedWinner, standings, regular, matchWinner } from '../sim.js';
-import { store } from '../store.js';
 import { statuses } from '../clinch.js';
 import { advance, W, outcomes, grid as dcGrid } from '../engine.js';
 import * as RT from '../rating.js';
 import { D, SIM, SIMS, TRAITS, affOf, affinity, aheadOf, crest, dayKey, dayLabel, esc, favIds, fmtTime, gridFor, liveLabel, matchesOf, pct, pctTxt, probsFor, route, runSim, strengthRows, toneVar, ui, whyLine } from './core.js';
-import { champion, diaryDays, diaryRow, matchRow, nextMatch, postOut, widestZone } from './home.js';
+import { champion, diaryDays, diaryRow, nextMatch, postOut, widestZone } from './home.js';
 import { viewLeagueElo } from './clubs.js';
 import { clubLabel, miniTable, stakesBlock } from './sheets.js';
 
@@ -117,24 +116,6 @@ function teamDiary(t) {
   const past = all.filter(x => isPlayed(x.m)).slice(-5), ahead = all.filter(x => !isPlayed(x.m) && (x.dk >= today || x.m.st === 'live')).slice(0, 6);
   if (!past.length && !ahead.length) return '';
   return `<div class="block"><h4>Results and fixtures</h4><div class="dlist">${diaryDays(past, false, null)}<div class="dtoday"><span>Today</span></div>${ahead.length ? diaryDays(ahead, false, past.length ? past.at(-1).dk.slice(0, 7) : today.slice(0, 7)) : '<div class="empty small">Nothing scheduled yet.</div>'}</div></div>`;
-}
-// The season on one line (concept B, 2026-12-01): the last ten results in the league as squares (won solid, drew grey,
-// lost hollow), a line for today, then the next five matches as bars as tall as the chance to win; the last result below
-function seasonStrip(t, k) {
-  const L = D[k], i = L.teams.findIndex(x => x.id === t.id); if (i < 0) return '';
-  const ms = aheadOf(k).filter(m => m.h === i || m.a === i).sort((a, b) => a.t.localeCompare(b.t));
-  const res = m => { const me = m.h === i, f = me ? m.hs : m.as, g = me ? m.as : m.hs; if (m.so) return (me ? m.so[0] > m.so[1] : m.so[1] > m.so[0]) ? 'W' : 'L'; return f > g ? 'W' : f < g ? 'L' : 'D'; };
-  const played = ms.filter(isPlayed), next = ms.filter(m => !isPlayed(m) && m.st !== 'canc' && m.st !== 'ppd' && m.st !== 'live').slice(0, 5);
-  if (!played.length && !next.length) return '';
-  const n = { W: 0, D: 0, L: 0 }; for (const m of played) n[res(m)]++;
-  const word = { W: 'Won', D: 'Drew', L: 'Lost' };
-  const sq = played.slice(-10).map(m => `<i class="${res(m)}" title="${word[res(m)]} ${m.h === i ? m.hs : m.as}–${m.h === i ? m.as : m.hs} ${m.h === i ? 'vs' : 'at'} ${esc(L.teams[m.h === i ? m.a : m.h].s)}"></i>`).join('');
-  const bars = next.map(m => { const me = m.h === i, o = L.teams[me ? m.a : m.h], p = m.lh ? probsFor(L, m) : null, w = p ? (me ? p.H : p.A) : 0;
-    return `<span class="f" title="${me ? 'vs' : 'at'} ${esc(o.s)}${p ? `: ${Math.round(w * 100)}% to win` : ''}"><u style="height:${Math.round(w * 44)}px"></u>${me ? '' : '@'}${esc(o.a)}</span>`; }).join('');
-  const lm = played.at(-1);
-  const last = lm ? `<button class="last-row" data-match="${k}:${lm.id}">Last: ${word[res(lm)]} ${lm.h === i ? lm.hs : lm.as}–${lm.h === i ? lm.as : lm.hs}${lm.so ? ` (${lm.h === i ? lm.so[0] : lm.so[1]}–${lm.h === i ? lm.so[1] : lm.so[0]} pens)` : ''} ${lm.h === i ? 'vs' : 'at'} ${esc(L.teams[lm.h === i ? lm.a : lm.h].s)}</button>` : '';
-  return `<div class="block"><h4>${esc(LEAGUES[k].name)}: last ${Math.min(10, played.length)}${next.length ? `, next ${next.length}` : ''}</h4><div class="strip${next.length ? '' : ' past'}">${sq}${next.length ? `<i class="now"></i>${bars}` : ''}</div>
-    <div class="key"><span><i class="W"></i>Won ${n.W}</span><span><i class="D"></i>Drew ${n.D}</span><span><i class="L"></i>Lost ${n.L}</span>${next.length ? '<span>Bars: chance to win</span>' : ''}</div>${last}</div>`;
 }
 // A national team: rating, its competitions' groups, its schedule across them
 function nationBody(k, i, page = false) {
@@ -387,57 +368,6 @@ function stakeLine(k, m, s) {
   const t = D[k].teams[s.side ? m.a : m.h], win = s.side ? s.A : s.H, loss = s.side ? s.H : s.A;
   return { team: t, zone: zoneName(k, s.key), win, draw: s.D, loss };
 }
-// pick = highest blend of importance (vs the best in the set) and closeness; locked once the chosen match kicks off.
-// With your clubs in the competition (Today: in any league on the day) importance is how much the result moves your
-// clubs' chances (sim fixtures[].fav), whether or not they play in it; with none, how much it matters to both sides.
-// stakes: 0-10, the match's importance against the biggest remaining match in that competition (same measure)
-const favImp = f => f?.fav?.imp ?? 0;
-function stakesOf(k, f, fav) {
-  const all = SIM[k]?.sim?.fixtures || [], v = fav ? favImp(f) : f.imp;
-  const mx = Math.max(...all.map(x => (fav ? favImp(x) : x.imp)), 1e-9);
-  return Math.max(0, Math.min(10, Math.round(10 * v / mx)));
-}
-function featured(list, lockKey) {
-  const scored = list.map(([k, m]) => { const f = fixInfo(k, m.id); if (!f) return null; const p = f.p; return { k, m, f, close: 1 - Math.abs(p[0] - p[2]) }; }).filter(Boolean);
-  const fav = scored.some(x => favImp(x.f) > 0);
-  const stored = store.get().motw?.[lockKey];
-  if (stored) {
-    const hit = list.find(([k, m]) => `${k}:${m.id}` === stored);
-    if (hit && (Date.parse(hit[1].t) <= Date.now() || isPlayed(hit[1]) || hit[1].st === 'live')) {
-      const f = fixInfo(hit[0], hit[1].id), hf = favImp(f) > 0;
-      return { k: hit[0], m: hit[1], f, locked: true, fav: hf, stakes: f ? stakesOf(hit[0], f, hf) : null };
-    }
-  }
-  if (!scored.length) return null;
-  const imp = x => (fav ? favImp(x.f) : x.f.imp), mx = Math.max(...scored.map(imp)) || 1;
-  for (const x of scored) x.score = (fav ? 0.85 : 0.75) * imp(x) / mx + (fav ? 0.15 : 0.25) * x.close;
-  const best = scored.sort((a, b) => b.score - a.score)[0], id = `${best.k}:${best.m.id}`;
-  best.fav = fav; best.stakes = stakesOf(best.k, best.f, fav);
-  // saved only near kickoff, when it is about to lock: earlier the pick moves with every simulation and odds update,
-  // and each save would rerun the simulations and write to the cloud
-  if (stored !== id && Date.parse(best.m.t) - Date.now() < 3 * 36e5) setTimeout(() => store.set(s => {
-    const mw = s.motw || (s.motw = {}); mw[lockKey] = id;
-    for (const key in mw) { const w = +key.split(':').pop(); if (w > 1e12 && w < Date.now() - 56 * 864e5) delete mw[key]; } // weeks over 8 weeks ago
-  }), 0);
-  return best;
-}
-function featureCard(title, x) {
-  if (!x) return '';
-  let why = '';
-  const b = x.fav ? x.f?.fav?.best : null;
-  if (b) {
-    // your club's biggest move: "with a win / a loss" when it plays, otherwise by who wins
-    const t = D[x.k].teams[b.t], zone = zoneName(x.k, b.key).toLowerCase(), h = D[x.k].teams[x.m.h], a = D[x.k].teams[x.m.a];
-    const parts = b.t === x.m.h ? [[b.H, 'with a win'], [b.A, 'with a loss']] : b.t === x.m.a ? [[b.A, 'with a win'], [b.H, 'with a loss']]
-      : [[b.H, `if ${h.s} win`], [b.D, 'with a draw'], [b.A, `if ${a.s} win`]];
-    why = `${esc(t.s)}: ${esc(zone)} ${parts.filter(p => p[0] != null).map(([p, w]) => `${pctTxt(p)} ${esc(w)}`).join(', ')}`;
-  } else {
-    const s = x.f?.swings?.[0], line = s ? stakeLine(x.k, x.m, s) : null;
-    if (line) why = `${esc(line.team.s)}: ${esc(line.zone.toLowerCase())} ${pctTxt(line.win)} with a win, ${pctTxt(line.loss)} with a loss`;
-  }
-  const meter = false && x.stakes != null ? `<span class="stakes" title="Stakes ${x.stakes} of 10${x.fav ? ' for your clubs' : ''}"><i style="width:${x.stakes * 10}%"></i></span><span class="tiny muted">${x.stakes}/10</span>` : '';
-  return `<div class="section"><h2>${title}</h2><span class="aside">${meter}${LEAGUES[x.k].tag}</span></div><div class="card">${matchRow(x.k, x.m, { withDay: true })}${why ? `<div class="small muted" style="padding:0 16px 12px 82px">${why}</div>` : ''}</div>`;
-}
 
 const blendLabel = L => `the betting line where there is one (${Math.round(L.P.mktW * 100)}% market)`;
 
@@ -651,4 +581,4 @@ function ratingBlock(k, m) {
 const PV2 = new WeakMap();
 function pv2(g) { if (!PV2.has(g)) { const o = outcomes(g); PV2.set(g, [o.H, o.D, o.A]); } return PV2.get(g); }
 
-export { BRACKET, clinchTag, clubSub, etOf, favImp, fixInfo, knockout, nationBody, nextBlock, ratingBlock, ratingOf, roundName, seriesOf, stageName, stakeLine, tagHtml, teamDiary, teamHead, throughOf, tieWinner, viewLeague, zoneColor, zoneName };
+export { BRACKET, clinchTag, clubSub, etOf, fixInfo, nationBody, nextBlock, ratingBlock, ratingOf, roundName, seriesOf, stageName, stakeLine, tagHtml, teamDiary, teamHead, throughOf, tieWinner, viewLeague, zoneColor };
