@@ -49,8 +49,7 @@ function patch(a, b) {
 
 // ------------------------------------------------------------------ formatting
 // Daylight (2026-12-15): the app is always light, so every crest is the light-background one
-const dark = () => false;
-function crest(t, cls = '', dk = dark()) { // dk: the dark-background crest (always on a kit slab)
+function crest(t, cls = '', dk = false) { // dk: the dark-background crest (always on a kit slab)
   if (!t) return `<span class="crest ${cls}"></span>`;
   // local copies (scripts/logos.py clears ESPN's white squares); ESPN's resizer if a new club isn't saved yet
   // a failed load (a long list asks for many at once) is tried once more, then ESPN's copy (national teams: the flag
@@ -948,7 +947,7 @@ function viewTable(k) {
         if (move) extra += `<span class="move ${move > 0 ? 'up' : 'down'}">${move > 0 ? '▲' : '▼'}${Math.abs(move)}</span>`;
         if (m) extra += `<span class="live-pill">${m.h === r.i ? m.hs : m.as}–${m.h === r.i ? m.as : m.hs} ${esc(liveLabel(m, ''))}</span>`;
       }
-      const name = `<td class="club"><div class="cl">${crest(t, '', kit ? true : dark())}<span>${esc(t.s)}</span>${live ? '' : tagHtml(clinchTag(rules, R, r.i))}${extra}</div></td>`;
+      const name = `<td class="club"><div class="cl">${crest(t, '', kit)}<span>${esc(t.s)}</span>${live ? '' : tagHtml(clinchTag(rules, R, r.i))}${extra}</div></td>`;
       const rid = fav.has(t.id) ? ` id="row-${k}-${t.id}"` : '';
       if (proj) return `<tr class="${cls}"${kst}${rid} data-club="${k}:${r.i}"><td class="pos">${pos}</td>${name}<td class="pts">${Math.round(T.pts)}</td><td class="wide muted">${T.ptsRange[0]}–${T.ptsRange[1]}</td><td class="muted">${T.avgPos.toFixed(1)}</td></tr>${zl(pos)}`;
       return `<tr class="${cls}"${kst}${rid} data-club="${k}:${r.i}"><td class="pos">${pos}</td>${name}<td class="wide">${r.p}</td><td class="wide">${r.w}</td><td class="wide">${r.d}</td><td class="wide">${r.l}</td><td class="wide">${r.gf}</td><td class="wide">${r.ga}</td><td class="gd">${r.gd > 0 ? '+' : ''}${r.gd}</td><td class="pts">${r.pts}</td>${ch ? chanceCell(k, r.i, ch) : ''}</tr>${zl(pos)}`;
@@ -1291,7 +1290,7 @@ function viewExplore() {
 // Elo points and in places on this list (rating 30 days ago, e30, from the sync; a club with no rating then counts at
 // today's). mixed: several leagues on one scale (a League column instead of Goals ±).
 // a table row of one of your teams in its kit colours: [class, style attribute]
-const kitRow = () => ['', '', dark()];
+const kitRow = () => ['', '', false];
 function eloTable(rows, mixed, max = rows.length) {
   const fav = favIds();
   // expected goal difference a match against an average side in the club's league (from the attack/defence fit)
@@ -1378,7 +1377,7 @@ function matchSheet(k, id) {
   const when = new Date(m.t).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   let mid = played || live ? `${m.hs}–${m.as}<small>${live ? esc(liveLabel(m)) : m.st === 'pen' ? `Pens ${m.so?.join('–') || ''}` : 'Full time'}</small>` : `${fmtTime(m.t)}<small>${dayLabel(dayKey(m.t))}</small>`;
   // one of your teams playing: the head in its kit colours (a black kit's bar takes its edge colour)
-  const fav = favIds(), mine = fav.has(H.id) ? H : fav.has(A.id) ? A : null, kit = mine && KIT[mine.n], kd = dark();
+  const fav = favIds(), mine = fav.has(H.id) ? H : fav.has(A.id) ? A : null, kit = mine && KIT[mine.n], kd = false;
   // Season diary (2026-12-15): the match as a page head: crests, the fixture as a headline, when and where in a sentence
   const longWhen = new Date(m.t).toLocaleString([], { weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const stg = m.stage ? `, ${stageName(m.stage).toLowerCase()}` : '';
