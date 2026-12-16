@@ -841,6 +841,7 @@ function viewBracket(k) {
     return `<div class="bx${m ? ' click' : ''}"${m ? ` data-match="${k}:${m.id}"` : ''}>${line(T.slots[0], T)}${line(T.slots[1], T)}${when}</div>`;
   };
   let html = regDone ? '' : `<p class="note" style="margin-top:4px">${B.halves ? "The league phase isn't over" : "The regular season isn't over"}: seeds as the table stands now, chances from the simulation.</p>`;
+  if (LEAGUES[k].guess) html += `<p class="note">${esc(LEAGUES[k].guess)}</p>`;
   const finals = [];
   for (const g of groups) {
     const { pre, res } = solve(g);

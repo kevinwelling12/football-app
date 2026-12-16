@@ -51,7 +51,7 @@ export const LEAGUES = {
     // 2027 Sprint Season (mlssoccer.com, 2026-10-29): 14 matches against the conference, Feb 19 to May 8; top eight per
     // conference into a single-elimination bracket, MLS Cup on Memorial Day weekend. The round-by-round format isn't
     // announced: modelled as USL's bracket (1v8, 4v5, 2v7, 3v6, single matches with extra time and penalties, the
-    // better record hosts), so the top four host Round One. Applied by useSeason when the data's season is 2027.
+    // higher in the Supporters' Shield table hosts every match, MLS Cup too, confirmed in the FAQ), so the top four host Round One. Applied by useSeason when the data's season is 2027.
     seasons: { 2027: {
       zones: [
         { key: 'shield', label: "Supporters' Shield", short: 'Shield', from: 1, to: 1, scope: 'all', tone: 'gold' },
@@ -60,6 +60,7 @@ export const LEAGUES = {
       ],
       playoffs: { type: 'usl' },
       columns: ['po', 'home', 'shield', 'champ'],
+      guess: "MLS hasn't announced the pairings or whether a level match goes to extra time. Shown as 1 v 8, 4 v 5, 2 v 7, 3 v 6, with extra time, then penalties. The club higher in the Supporters' Shield table hosts.",
     } },
   },
   nwsl: {

@@ -152,11 +152,12 @@ export function decidedWinner(L, matches, x, y) {
   return gx > gy ? x : gy > gx ? y : null;
 }
 
-// Post-season brackets. seeds: per group, team indices in finishing order. pts: points (higher seed hosts finals).
+// Post-season brackets. seeds: per group, team indices in finishing order. ord: overall finishing position (0 = top),
+// all tiebreakers applied; the club higher in it hosts a single match (MLS 2027: higher in the Supporters' Shield table).
 // Returns {round: [team indices reaching it]} ending with 'champ'.
-function bracket(type, L, r, seeds, pts, matches) {
+function bracket(type, L, r, seeds, ord, matches) {
   const play = (x, y, f) => decidedWinner(L, matches, x, y) ?? f(x, y);
-  const host = (x, y) => (pts[x] >= pts[y] ? [x, y] : [y, x]);
+  const host = (x, y) => (ord[x] <= ord[y] ? [x, y] : [y, x]);
   const single = (x, y, neutral = false) => play(x, y, () => { const [h, a] = host(x, y); return koMatch(L, r, h, a, neutral); });
   const out = {};
   const mark = (k, list) => { out[k] = list; };
@@ -284,7 +285,7 @@ export function simulate(L, rules, matches, { sims = 10000, seed = 7, focus = []
   const zone = {}; for (const z of rules.zones) zone[z.key] = new Float64Array(N);
   const rounds = {};
   const pts = new Float64Array(N), w = new Float64Array(N), gd = new Float64Array(N), gf = new Float64Array(N), agf = new Float64Array(N);
-  const cp = new Float64Array(N), cpts = new Float64Array(N);
+  const cp = new Float64Array(N), cpts = new Float64Array(N), ord = new Int32Array(N);
   const resultCount = rem.map(() => new Float64Array(3));
   // sort keys: kA packs the criteria up to and including head-to-head, kB the rest plus a random draw (two numbers, so
   // six criteria never run past a double's 53 bits)
@@ -361,14 +362,14 @@ export function simulate(L, rules, matches, { sims = 10000, seed = 7, focus = []
     const seeds = groups.map(g => [...g.idx].sort(cmp));
     seeds.forEach(sd => sd.forEach((t, k) => { pos[t][k + 1]++; }));
     const all = groups.flatMap(g => g.idx).sort(cmp);
-    all.forEach((t, k) => { opos[t][k + 1]++; });
+    all.forEach((t, k) => { opos[t][k + 1]++; ord[t] = k; });
     inZ.fill(0);
     rules.zones.forEach((z, zi) => {
       const list = (z.scope === 'group') ? seeds.flatMap(sd => sd.slice(z.from - 1, z.to)) : (rules.groups ? all : seeds[0]).slice(z.from - 1, z.to);
       for (const t of list) { zone[z.key][t]++; inZ[zi * N + t] = 1; }
     });
     if (rules.playoffs) {
-      const b = bracket(rules.playoffs.type, L, r, rules.groups ? seeds : [all], pts, matches);
+      const b = bracket(rules.playoffs.type, L, r, rules.groups ? seeds : [all], ord, matches);
       for (const k in b) { const a = rounds[k] || (rounds[k] = new Float64Array(N)); for (const t of b[k]) a[t]++; }
       for (const t of b[OUT] || []) inZ[(Z - 1) * N + t] = 1;
     }
