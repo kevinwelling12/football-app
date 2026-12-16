@@ -52,6 +52,8 @@ export const LEAGUES = {
     // conference into a single-elimination bracket, MLS Cup on Memorial Day weekend. The round-by-round format isn't
     // announced: modelled as USL's bracket (1v8, 4v5, 2v7, 3v6, single matches with extra time and penalties, the
     // higher in the Supporters' Shield table hosts every match, MLS Cup too, confirmed in the FAQ), so the top four host Round One. Applied by useSeason when the data's season is 2027.
+    // 2027-28 (July 2027 to May 2028, not built yet) is season 2028 here, so it never collides with the Sprint Season's
+    // 2027; scripts/lib/leagues.mjs currentSeason must map July 2027 on to 2028 when it is built.
     seasons: { 2027: {
       zones: [
         { key: 'shield', label: "Supporters' Shield", short: 'Shield', from: 1, to: 1, scope: 'all', tone: 'gold' },
