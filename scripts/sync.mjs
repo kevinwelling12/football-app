@@ -199,7 +199,6 @@ async function publish() {
   }
   fs.writeFileSync('web/data/index.json', JSON.stringify(index));
   fs.writeFileSync('web/data/traits.json', JSON.stringify(pubTraits));
-  fs.copyFileSync('data/affinity/players.json', 'web/data/players.json');
 }
 
 // Liga MX tournaments ('A2026', 'C2027'): the latest one whose first match is at most a week away, so the app moves

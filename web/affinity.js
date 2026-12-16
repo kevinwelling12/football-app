@@ -92,7 +92,7 @@ export const groupValue = (c, g) => 10 * PARTS[g].reduce((s, k) => s + (k.starts
 const sig = z => 1 / (1 + Math.exp(-z));
 const PULL = FEATURES.map(f => TRAITS.includes(f)), PUSH = FEATURES.map(f => FLAGS.includes(f)), FAM = FEATURES.map(f => FAMILIAR.includes(f) || GLORY.includes(f));
 
-// Shared engine (clubs and players): regularised logistic regression on "which would you rather" picks.
+// Engine: regularised logistic regression on "which would you rather" picks.
 // X: {id: feature vector}; spec: {names, pull, push, fam (bool arrays), flags (names never shown as a plus), prior (array)}.
 // Pull weights stay >= 0, push weights <= 0; fam (familiarity) is fitted but left out of the score.
 // group (optional): {id: key}. Items sharing a key also share an adjustment learned from the picks (clubs: the city,
@@ -157,7 +157,7 @@ export function fitPairs(X, spec, picks, { lambda = 1, lambdaItem = 2, lambdaGro
 }
 
 // Kevin, 2026-11-06: nothing pre-established. Every weight starts at 0 and may go either way, so what a trait is worth,
-// and in which direction, comes from his picks alone (PRIOR, PULL and PUSH are kept for reference and the players).
+// and in which direction, comes from his picks alone (PRIOR, PULL and PUSH are kept for reference).
 const CLUB_SPEC = { names: FEATURES, pull: FEATURES.map(() => false), push: FEATURES.map(() => false), fam: FAM, flags: FLAGS, prior: FEATURES.map(() => 0), free: true };
 // Answers (win): a club's id = that one; '=' = no strong opinion; '?<id>' = not familiar enough with that club, '??' =
 // with either (2026-11-06); null = can't say (before then). Clubs he doesn't know yet go on a list to look into and
